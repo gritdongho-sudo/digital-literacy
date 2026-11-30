@@ -17,7 +17,6 @@ function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); 
 
 function studentKey(s) { return [s.school, s.grade, s.cls, s.num, s.name].map(v => String(v).trim()).join('|'); }
 const allDone = () => MISSIONS.every(m => state.results[m.id]);
-const questionsFor = m => m.quiz.map((q, i) => ({ ...q, qid: `${m.id}-${i + 1}` })).filter(q => q.level <= state.student.level);
 
 async function api(action, data) {
   const res = await fetch(CONFIG.APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action, ...data }) });
@@ -74,7 +73,7 @@ function renderStart() {
       <div class="levels">
         ${[1, 2, 3].map(l => `
           <label class="level"><input type="radio" name="level" value="${l}" ${(s.level || 2) === l ? 'checked' : ''}>
-            <b>${LEVELS[l]}</b><span>${['미션별 4문제, 처음 배우는 친구', '미션별 6문제, 기본기 다지기', '미션별 8문제, 심화 사례까지'][l - 1]}</span></label>`).join('')}
+            <b>${LEVELS[l]}</b><span>${['제한 시간 없이 천천히', '적당한 제한 시간', '빠른 제한 시간에 도전'][l - 1]}</span></label>`).join('')}
       </div>
       <p class="hint">입력한 정보는 학습 결과 확인과 이수증 발급에만 사용됩니다.${online() ? '' : ' (현재 체험 모드: 결과가 서버로 전송되지 않습니다)'}</p>
       <button class="btn primary big" type="submit">시작하기</button>
@@ -92,18 +91,36 @@ function renderStart() {
   };
 }
 
-/* ---------- 2. 미션 맵 ---------- */
+/* ---------- 2. 탐험 지도 ---------- */
+const STATIONS = [{ x: 70, y: 300 }, { x: 240, y: 135 }, { x: 430, y: 285 }, { x: 620, y: 130 }, { x: 800, y: 280 }, { x: 915, y: 120 }];
+const starsOf = r => (r.score / r.total >= 0.9 ? 3 : r.score / r.total >= 0.6 ? 2 : 1);
+const starHtml = n => `<span class="stars">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+
 function renderMap() {
   const done = MISSIONS.filter(m => state.results[m.id]).length;
+  const stars = MISSIONS.reduce((a, m) => a + (state.results[m.id] ? starsOf(state.results[m.id]) : 0), 0);
+  const msg = done === 0 ? `안녕, ${esc(state.student.name)}! 나는 안내자 디리야. 4개의 섬을 원하는 순서로 탐험해 봐!`
+    : done < 4 ? `벌써 ${done}개 섬을 지켰어! 남은 섬도 도전해 보자!` : '모든 섬을 지켜냈어! 이수증을 받으러 가자!';
+  const tokenAt = STATIONS[done === 4 ? 5 : done];
   show(`
-    <section class="map-head">
-      <div>
-        <h1>체험 미션</h1>
-        <p>원하는 순서로 4가지 미션을 모두 완료하세요.</p>
-      </div>
-      <div class="progress-ring"><b>${done}</b>/4</div>
+    <section class="hub-top">
+      <div class="guide">${ART.mascot(72)}<div class="speech">${msg}</div></div>
+      <div class="stats"><div><b>${done}</b>/4<span>완료한 섬</span></div><div><b>${stars}</b>/12<span>모은 별</span></div></div>
     </section>
-    <div class="bar"><div style="width:${done * 25}%"></div></div>
+    <section class="worldmap">
+      <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M70 300 Q150 135 240 135 T430 285 T620 130 T800 280 T915 120" fill="none" stroke="#c7d2ea" stroke-width="14" stroke-linecap="round"/>
+        <path d="M70 300 Q150 135 240 135 T430 285 T620 130 T800 280 T915 120" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 12"/>
+      </svg>
+      <div class="station start" style="left:7%;top:75%"><div class="dot">출발</div></div>
+      ${MISSIONS.map((m, i) => {
+        const s = STATIONS[i + 1], r = state.results[m.id];
+        return `<button class="station ${r ? 'done' : ''}" style="left:${s.x / 10}%;top:${s.y / 4}%;--c:${m.color}" data-go="${m.id}">
+          <div class="dot">${m.no}</div><div class="st-label"><b>${m.title}</b>${r ? starHtml(starsOf(r)) : `<span>${m.subtitle}</span>`}</div></button>`;
+      }).join('')}
+      <button class="station goal ${allDone() ? 'open' : ''}" style="left:91.5%;top:30%" data-act="cert" ${allDone() ? '' : 'disabled'}><div class="dot">이수증</div></button>
+      <div class="token" style="left:${tokenAt.x / 10}%;top:${tokenAt.y / 4}%">${ART.mascot(44)}</div>
+    </section>
     ${allDone() ? `
       <section class="complete-banner">
         <div><h2>모든 체험 완료!</h2><p>4가지 디지털 리터러시 미션을 모두 마쳤어요.</p></div>
@@ -116,19 +133,25 @@ function renderMap() {
         <article class="mission-card ${r ? 'done' : ''}" style="--c:${m.color}">
           <div class="mc-no">${m.no}</div>
           <h3>${m.title}</h3>
-          <p>${m.subtitle}</p>
+          <p>${m.subtitle}<br><small>${m.rounds.map(x => x.title).join(' / ')}</small></p>
           <div class="mc-foot">
-            ${r ? `<span class="badge">완료 ${r.score}/${r.total}</span>` : `<span class="badge todo">미완료</span>`}
-            <button class="btn ${r ? 'ghost' : 'primary'}" data-go="${m.id}">${r ? '다시 하기' : '시작'}</button>
+            ${r ? `<span class="badge">${m.badge} ${starHtml(starsOf(r))}</span>` : '<span class="badge todo">미완료</span>'}
+            <button class="btn ${r ? 'ghost' : 'primary'}" data-go="${m.id}">${r ? '다시 하기' : '출발'}</button>
           </div>
         </article>`;
       }).join('')}
+    </section>
+    <section class="bonus">
+      <div><b>보너스 게임</b><h3>해커봇과 복습 보드게임 대결</h3><p>주사위를 굴리고 OX 카드를 맞히며 먼저 도착하세요. 언제든 할 수 있어요.</p></div>
+      <button class="btn big" data-act="board">보드게임 하기</button>
     </section>
     <div class="foot-actions">
       <button class="btn ghost small" data-act="edit">학습자 정보 수정</button>
       <button class="btn ghost small" data-act="reset">처음부터 다시</button>
     </div>`);
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => startMission(b.dataset.go));
+  app.querySelectorAll('[data-act="cert"]').forEach(b => b.onclick = renderCert);
+  app.querySelector('[data-act="board"]').onclick = () => { app.innerHTML = ''; window.scrollTo(0, 0); BOARD.render(app, renderMap); };
   app.querySelector('[data-act="edit"]').onclick = renderStart;
   app.querySelector('[data-act="reset"]').onclick = () => {
     if (!confirm('모든 진행 기록을 지우고 처음부터 시작할까요?')) return;
@@ -136,53 +159,78 @@ function renderMap() {
     save();
     renderStart();
   };
-  const c = app.querySelector('[data-act="cert"]');
-  if (c) c.onclick = renderCert;
 }
 
 /* ---------- 3. 미션 진행 ---------- */
-function startMission(id) {
-  const m = MISSIONS.find(x => x.id === id);
-  run = { m, qs: questionsFor(m), qi: 0, results: [], startedAt: Date.now(), reflection: '', feedback: '' };
-  renderLearn();
+function makeCtx(onDone) {
+  const timers = [], intervals = [], listeners = [];
+  return {
+    level: state.student.level,
+    timeout(fn, ms) { timers.push(setTimeout(fn, ms)); },
+    interval(fn, ms) { intervals.push(setInterval(fn, ms)); },
+    clearTimers() { intervals.splice(0).forEach(clearInterval); },
+    listen(t, type, fn) { t.addEventListener(type, fn); listeners.push([t, type, fn]); },
+    cleanup() { timers.splice(0).forEach(clearTimeout); intervals.splice(0).forEach(clearInterval); listeners.splice(0).forEach(([t, ty, f]) => t.removeEventListener(ty, f)); },
+    done: onDone,
+  };
 }
 
-function missionHead(stepIdx) {
-  const steps = ['배우기', '실습', '생각 정리'];
+function startMission(id) {
+  const m = MISSIONS.find(x => x.id === id);
+  run = { m, ri: 0, results: [], startedAt: Date.now(), reflection: '', feedback: '', ctx: null };
+  renderBriefing();
+}
+
+function leaveRun() { run?.ctx?.cleanup(); }
+
+function missionHead(active) {
+  const steps = ['브리핑', ...run.m.rounds.map((_, i) => `R${i + 1}`), '생각 정리'];
   return `
     <div class="mission-head" style="--c:${run.m.color}">
-      <button class="link" data-act="back">미션 목록</button>
+      <button class="link" data-act="back">지도로</button>
       <div class="mh-title"><span>${run.m.no}</span>${run.m.title}</div>
-      <ol class="steps">${steps.map((s, i) => `<li class="${i === stepIdx ? 'on' : i < stepIdx ? 'past' : ''}">${s}</li>`).join('')}</ol>
+      <ol class="steps">${steps.map((s, i) => `<li class="${i === active ? 'on' : i < active ? 'past' : ''}">${s}</li>`).join('')}</ol>
     </div>`;
 }
 
 function bindBack() {
   app.querySelector('[data-act="back"]').onclick = () => {
-    if (confirm('미션을 중단하고 목록으로 갈까요? 이 미션의 진행 내용은 저장되지 않습니다.')) renderMap();
+    if (confirm('미션을 중단하고 지도로 갈까요? 이 미션의 진행 내용은 저장되지 않습니다.')) { leaveRun(); renderMap(); }
   };
 }
 
-function renderLearn() {
+function renderBriefing() {
   const m = run.m;
+  const flipped = new Set();
   show(`
     ${missionHead(0)}
-    <section class="learn" style="--c:${m.color}">
-      ${m.learn.map((c, i) => `<article class="learn-card"><span>${i + 1}</span><h3>${c.t}</h3><p>${c.b}</p></article>`).join('')}
+    <section class="briefing" style="--c:${m.color}">
+      <div class="guide">${ART.mascot(72)}<div class="speech">${m.intro}</div></div>
+      <h3 class="center">비법 카드를 눌러 모두 뒤집어 보세요</h3>
+      <div class="flip-grid">${m.cards.map((c, i) => `
+        <button class="flip" data-i="${i}"><div class="flip-in">
+          <div class="face front"><span>비법 ${i + 1}</span><b>${c.t}</b><em>눌러서 뒤집기</em></div>
+          <div class="face back"><b>${c.t}</b><p>${c.b}</p></div>
+        </div></button>`).join('')}</div>
+      <div class="round-list">${m.rounds.map((r, i) => `<div><span>ROUND ${i + 1}</span>${r.title}</div>`).join('')}</div>
     </section>
     ${aiOn() ? `
       <section class="panel tutor">
         <h3>AI 튜터에게 질문하기</h3>
         <p class="hint">이 주제에서 궁금한 점을 물어보세요. AI 답변도 틀릴 수 있으니 확인하는 습관을 가져요.</p>
-        <div class="tutor-row">
-          <input id="tutorQ" maxlength="300" placeholder="예: 단축 URL은 왜 위험해요?">
-          <button class="btn" id="tutorBtn">질문</button>
-        </div>
+        <div class="tutor-row"><input id="tutorQ" maxlength="300" placeholder="예: 단축 URL은 왜 위험해요?"><button class="btn" id="tutorBtn">질문</button></div>
         <div id="tutorA" class="ai-box" hidden></div>
       </section>` : ''}
-    <div class="actions"><button class="btn primary big" id="toQuiz">실습 시작 (${run.qs.length}문제)</button></div>`);
+    <div class="actions center"><button class="btn primary big" id="go" disabled>비법 카드를 모두 뒤집으면 시작할 수 있어요</button></div>`);
   bindBack();
-  document.getElementById('toQuiz').onclick = renderQuestion;
+  const go = document.getElementById('go');
+  app.querySelectorAll('.flip').forEach(f => f.onclick = () => {
+    f.classList.toggle('on');
+    flipped.add(f.dataset.i);
+    SFX.tick();
+    if (flipped.size === m.cards.length && go.disabled) { go.disabled = false; go.textContent = 'ROUND 1 시작!'; SFX.good(); }
+  });
+  go.onclick = () => renderRound();
   if (aiOn()) {
     const btn = document.getElementById('tutorBtn'), inp = document.getElementById('tutorQ'), out = document.getElementById('tutorA');
     const ask = async () => {
@@ -202,100 +250,48 @@ function renderLearn() {
   }
 }
 
-function renderQuestion() {
-  const q = run.qs[run.qi];
-  const n = run.qs.length;
-  const typeHint = { choice: '하나를 고르세요', multi: '해당하는 것을 모두 고르세요', hotspot: '화면 속 해당 부분을 모두 눌러 선택하세요' }[q.type];
+function renderRound() {
+  const m = run.m, r = m.rounds[run.ri], last = run.ri + 1 === m.rounds.length;
+  leaveRun();
   show(`
-    ${missionHead(1)}
-    <section class="panel quiz" style="--c:${run.m.color}">
-      <div class="q-top"><span>문제 ${run.qi + 1} / ${n}</span><span class="lv">${LEVELS[q.level]}</span></div>
-      <div class="bar thin"><div style="width:${(run.qi / n) * 100}%"></div></div>
-      ${q.scene ? `<div class="scene">${q.scene}</div>` : ''}
-      <h3 class="q-text">${q.q}</h3>
-      <p class="hint">${typeHint}</p>
-      ${q.options ? `<div class="options ${q.type}">${q.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="mark"></span>${o}</button>`).join('')}</div>` : `<p class="found">선택한 부분: <b id="foundN">0</b>개</p>`}
-      <div id="fb"></div>
-      <div class="actions"><button class="btn primary" id="check" disabled>확인</button></div>
+    ${missionHead(run.ri + 1)}
+    <section class="panel round" style="--c:${m.color}">
+      <div class="round-tag">ROUND ${run.ri + 1} / ${m.rounds.length}</div>
+      <h2>${r.title}</h2>
+      <div class="guide small">${ART.mascot(44)}<div class="speech">${r.intro}</div></div>
+      <div class="game" id="game"></div>
+      <div id="round-res"></div>
     </section>`);
   bindBack();
-
-  const check = document.getElementById('check');
-  const picks = new Set();
-  const refresh = () => {
-    check.disabled = picks.size === 0;
-    const f = document.getElementById('foundN');
-    if (f) f.textContent = picks.size;
-  };
-
-  if (q.type === 'hotspot') {
-    app.querySelectorAll('.hs').forEach(h => h.onclick = () => {
-      if (check.dataset.locked) return;
-      const id = h.dataset.hs;
-      picks.has(id) ? picks.delete(id) : picks.add(id);
-      h.classList.toggle('on');
-      refresh();
-    });
-  } else {
-    app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
-      if (check.dataset.locked) return;
-      const i = Number(b.dataset.i);
-      if (q.type === 'choice') {
-        picks.clear();
-        app.querySelectorAll('.opt').forEach(x => x.classList.remove('on'));
-      }
-      picks.has(i) && q.type === 'multi' ? picks.delete(i) : picks.add(i);
-      b.classList.toggle('on', picks.has(i));
-      refresh();
-    });
-  }
-
-  check.onclick = () => {
-    if (check.dataset.locked) return next();
-    check.dataset.locked = '1';
-    const ans = new Set(Array.isArray(q.answer) ? q.answer : [q.answer]);
-    const correct = ans.size === picks.size && [...ans].every(a => picks.has(a));
-    run.results.push({ qid: q.qid, correct });
-
-    if (q.type === 'hotspot') {
-      app.querySelectorAll('.hs').forEach(h => {
-        const id = h.dataset.hs;
-        if (ans.has(id)) h.classList.add('right');
-        else if (picks.has(id)) h.classList.add('wrong');
-      });
-    } else {
-      app.querySelectorAll('.opt').forEach(b => {
-        const i = Number(b.dataset.i);
-        if (ans.has(i)) b.classList.add('right');
-        else if (picks.has(i)) b.classList.add('wrong');
-        b.disabled = true;
-      });
-    }
-    document.getElementById('fb').innerHTML = `
-      <div class="feedback ${correct ? 'ok' : 'no'}">
-        <b>${correct ? '정답이에요!' : '아쉬워요. 초록색으로 표시된 것이 정답이에요.'}</b>
-        <p>${q.explain}</p>
+  const game = document.getElementById('game');
+  run.ctx = makeCtx((res, outro) => {
+    run.ctx.clearTimers();
+    run.results.push({ ...res, round: run.ri });
+    const st = res.score / res.max >= 0.9 ? 3 : res.score / res.max >= 0.6 ? 2 : 1;
+    st === 3 ? SFX.win() : null;
+    document.getElementById('round-res').innerHTML = `
+      <div class="round-result">
+        ${outro ? `<div class="guide small">${ART.mascot(40)}<div class="speech">${outro}</div></div>` : ''}
+        <div class="rr-row">${starHtml(st)}<b>${res.score} / ${res.max}</b><button class="btn primary big" id="nextRound">${last ? '생각 정리하러 가기' : `ROUND ${run.ri + 2}로`}</button></div>
       </div>`;
-    check.disabled = false;
-    check.textContent = run.qi + 1 < run.qs.length ? '다음 문제' : '생각 정리하러 가기';
-  };
-
-  function next() {
-    run.qi++;
-    run.qi < run.qs.length ? renderQuestion() : renderReflect();
-  }
+    document.getElementById('nextRound').onclick = () => { run.ri++; last ? renderReflect() : renderRound(); };
+    document.getElementById('round-res').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  GAMES[r.type](r, game, run.ctx);
 }
 
 function renderReflect() {
   const m = run.m;
+  leaveRun();
   show(`
-    ${missionHead(2)}
+    ${missionHead(m.rounds.length + 1)}
     <section class="panel reflect" style="--c:${m.color}">
+      <div class="guide small">${ART.mascot(44)}<div class="speech">마지막 단계! 오늘 배운 걸 내 생활에 연결해 보자.</div></div>
       <h3>${m.reflect.q}</h3>
       <textarea id="ref" maxlength="1000" placeholder="${MIN_REFLECT}자 이상 써 주세요.">${esc(run.reflection)}</textarea>
       <div class="ref-meta"><span id="cnt">0</span>자 / 최소 ${MIN_REFLECT}자</div>
       <div class="actions left">
-        ${aiOn() ? `<button class="btn" id="aiFb" disabled>AI 피드백 받기</button>` : `<button class="btn" id="selfCheck" disabled>스스로 점검하기</button>`}
+        ${aiOn() ? '<button class="btn" id="aiFb" disabled>AI 피드백 받기</button>' : '<button class="btn" id="selfCheck" disabled>스스로 점검하기</button>'}
       </div>
       <div id="fbBox"></div>
       <div class="actions"><button class="btn primary big" id="finish" disabled>미션 완료</button></div>
@@ -335,12 +331,12 @@ function renderReflect() {
 
 async function finishMission() {
   const m = run.m;
-  const score = run.results.filter(r => r.correct).length;
-  const total = run.results.length;
+  const score = run.results.reduce((a, r) => a + r.score, 0);
+  const total = run.results.reduce((a, r) => a + r.max, 0);
   const s = state.student;
   const result = {
     score, total,
-    wrong: run.results.filter(r => !r.correct).map(r => r.qid),
+    wrong: run.results.flatMap(r => r.wrong.map(w => `${m.id}-R${r.round + 1}-${w}`)),
     seconds: Math.round((Date.now() - run.startedAt) / 1000),
     completedAt: new Date().toISOString(),
   };
@@ -353,28 +349,34 @@ async function finishMission() {
     });
   }
   save();
-  renderSummary(result);
+  renderClear(result);
   flushPending();
 }
 
-function renderSummary(r) {
+function renderClear(r) {
   const m = run.m;
   const remain = MISSIONS.filter(x => !state.results[x.id]).length;
+  const st = starsOf(r);
   show(`
-    <section class="panel summary" style="--c:${m.color}">
-      <p class="eyebrow">${m.no} 미션 완료</p>
-      <h1>${m.title}</h1>
-      <div class="score"><b>${r.score}</b> / ${r.total}</div>
-      <p>${r.score === r.total ? '완벽해요! 모든 문제를 맞혔어요.' : r.score / r.total >= 0.6 ? '잘했어요! 틀린 문제의 해설을 다시 떠올려 보세요.' : '다시 도전하면 더 잘할 수 있어요. 배우기 카드를 한 번 더 읽어 보세요.'}</p>
-      <p class="hint">${remain ? `남은 미션 ${remain}개` : '4가지 미션을 모두 완료했어요! 이수증을 받아 보세요.'}</p>
+    <section class="panel clear" style="--c:${m.color}">
+      <p class="eyebrow">${m.no} 미션 클리어!</p>
+      <div class="medal"><div class="ribbon"></div><div class="disc">${ART.mascot(70)}</div></div>
+      <h1>${m.badge} 배지 획득</h1>
+      ${starHtml(st)}
+      <div class="score"><b>${r.score}</b> / ${r.total}점</div>
+      <div class="round-scores">${run.results.map(x => `<div><span>${m.rounds[x.round].title}</span><b>${x.score}/${x.max}</b></div>`).join('')}</div>
+      <p class="hint">${remain ? `남은 섬 ${remain}개` : '4가지 미션을 모두 완료했어요! 이수증을 받아 보세요.'}</p>
       <div class="actions center">
         <button class="btn ghost" id="again">이 미션 다시 하기</button>
-        <button class="btn primary big" id="toMap">${remain ? '미션 목록으로' : '이수증 받기'}</button>
+        <button class="btn primary big" id="toMap">${remain ? '지도로 돌아가기' : '이수증 받기'}</button>
       </div>
     </section>`);
+  SFX.win();
+  confetti();
   document.getElementById('again').onclick = () => startMission(m.id);
   document.getElementById('toMap').onclick = remain ? renderMap : renderCert;
 }
+
 
 /* ---------- 4. 이수증 ---------- */
 function localCertNo() {
@@ -471,6 +473,10 @@ async function renderCert() {
 }
 
 /* ---------- 시작 ---------- */
-document.getElementById('home').onclick = e => { e.preventDefault(); state.student ? renderMap() : renderStart(); };
+document.getElementById('home').onclick = e => { e.preventDefault(); leaveRun(); state.student ? renderMap() : renderStart(); };
+const muteBtn = document.getElementById('mute');
+const muteLabel = () => { muteBtn.textContent = SFX.muted ? '소리 꺼짐' : '소리 켜짐'; };
+muteBtn.onclick = () => { SFX.toggle(); muteLabel(); };
+muteLabel();
 flushPending();
 state.student ? renderMap() : renderStart();

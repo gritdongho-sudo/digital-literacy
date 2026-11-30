@@ -1,0 +1,175 @@
+// 직접 그린 SVG 일러스트. class="spot" data-id 요소는 게임에서 클릭 대상이 됩니다.
+const ART = {
+  mascot: (size = 64) => `
+    <svg class="mascot" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+      <ellipse cx="50" cy="58" rx="34" ry="36" fill="#5b6cff"/>
+      <path d="M22 30 L30 14 L40 28 Z M78 30 L70 14 L60 28 Z" fill="#5b6cff"/>
+      <ellipse cx="50" cy="66" rx="22" ry="22" fill="#e9ecff"/>
+      <circle cx="37" cy="44" r="13" fill="#fff"/><circle cx="63" cy="44" r="13" fill="#fff"/>
+      <circle cx="39" cy="45" r="6" fill="#1b2233"/><circle cx="61" cy="45" r="6" fill="#1b2233"/>
+      <circle cx="41" cy="43" r="2" fill="#fff"/><circle cx="63" cy="43" r="2" fill="#fff"/>
+      <path d="M46 55 L54 55 L50 61 Z" fill="#ffb02e"/>
+      <rect x="24" y="36" width="52" height="4" rx="2" fill="#1b2233" opacity=".0"/>
+      <path d="M30 92 L36 84 M70 92 L64 84" stroke="#ffb02e" stroke-width="4" stroke-linecap="round"/>
+    </svg>`,
+
+  // 발자국 미션: 공부 인증 셀카 속 방
+  room: () => `
+    <svg viewBox="0 0 800 480" class="scene-svg" role="img" aria-label="하늘이의 방 사진">
+      <rect width="800" height="480" fill="#f3e6d3"/>
+      <rect y="360" width="800" height="120" fill="#c99b6d"/>
+      <g class="spot" data-id="station">
+        <rect x="40" y="40" width="220" height="170" rx="6" fill="#bfe3ff" stroke="#8a6a4a" stroke-width="8"/>
+        <rect x="60" y="120" width="50" height="86" fill="#9fb4c9"/><rect x="120" y="95" width="60" height="111" fill="#8aa0b8"/><rect x="190" y="130" width="50" height="76" fill="#a8bccf"/>
+        <rect x="95" y="62" width="110" height="30" rx="4" fill="#2e7d4f"/>
+        <text x="150" y="83" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">햇살역</text>
+        <line x1="150" y1="40" x2="150" y2="210" stroke="#8a6a4a" stroke-width="5"/>
+      </g>
+      <g class="spot" data-id="birthday">
+        <rect x="300" y="50" width="110" height="120" rx="4" fill="#fff" stroke="#d3c3ad" stroke-width="2"/>
+        <rect x="300" y="50" width="110" height="26" rx="4" fill="#e0473c"/>
+        <text x="355" y="69" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">3월</text>
+        <g fill="#888" font-size="11">${[0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4, 5, 6].map(c => `<text x="${310 + c * 14}" y="${94 + r * 16}">${r * 7 + c + 1 <= 31 ? r * 7 + c + 1 : ''}</text>`).join('')).join('')}</g>
+        <circle cx="345" cy="106" r="10" fill="none" stroke="#e0473c" stroke-width="2.5"/>
+        <text x="355" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#e0473c">내 생일!</text>
+      </g>
+      <g class="spot" data-id="poster">
+        <rect x="450" y="45" width="120" height="150" rx="4" fill="#24204a"/>
+        <circle cx="490" cy="100" r="22" fill="#ffb02e"/><circle cx="535" cy="150" r="14" fill="#7cc6ff"/><circle cx="540" cy="80" r="8" fill="#ff7b9c"/>
+        <text x="510" y="185" text-anchor="middle" font-size="12" fill="#fff">우주 탐험</text>
+      </g>
+      <g class="spot" data-id="clock">
+        <circle cx="680" cy="100" r="44" fill="#fff" stroke="#555" stroke-width="5"/>
+        <line x1="680" y1="100" x2="680" y2="72" stroke="#333" stroke-width="4"/><line x1="680" y1="100" x2="702" y2="110" stroke="#333" stroke-width="4"/>
+      </g>
+      <rect x="430" y="290" width="360" height="22" fill="#8a5a33"/>
+      <rect x="450" y="312" width="16" height="110" fill="#7a4e2c"/><rect x="755" y="312" width="16" height="110" fill="#7a4e2c"/>
+      <g class="spot" data-id="password">
+        <rect x="470" y="190" width="150" height="100" rx="6" fill="#333"/>
+        <rect x="478" y="198" width="134" height="80" fill="#5d8bd6"/>
+        <rect x="585" y="205" width="56" height="48" fill="#fff27a" transform="rotate(8 613 229)"/>
+        <text x="613" y="225" text-anchor="middle" font-size="10" fill="#333" transform="rotate(8 613 229)">비번</text>
+        <text x="613" y="242" text-anchor="middle" font-size="11" font-weight="700" fill="#333" transform="rotate(8 613 229)">sky0312</text>
+      </g>
+      <g class="spot" data-id="parcel">
+        <rect x="660" y="215" width="110" height="75" fill="#d4a26a" stroke="#a87943" stroke-width="2"/>
+        <rect x="670" y="228" width="90" height="48" fill="#fff"/>
+        <text x="675" y="243" font-size="9" fill="#333">받는 분: 김하늘</text>
+        <text x="675" y="257" font-size="9" fill="#333">햇살아파트 103동</text>
+        <text x="675" y="270" font-size="9" fill="#333">1204호</text>
+      </g>
+      <g class="spot" data-id="plant">
+        <rect x="40" y="340" width="60" height="60" rx="6" fill="#c0603a"/>
+        <ellipse cx="70" cy="320" rx="34" ry="30" fill="#3f9b5c"/><ellipse cx="55" cy="300" rx="16" ry="22" fill="#4fb36d"/>
+      </g>
+      <g>
+        <rect x="200" y="300" width="200" height="180" rx="80" fill="#253a6b"/>
+        <rect x="285" y="300" width="30" height="70" fill="#fff"/>
+        <path d="M290 300 L300 340 L310 300 Z" fill="#c33"/>
+        <circle cx="300" cy="245" r="62" fill="#ffd9b8"/>
+        <path d="M238 240 Q240 170 300 172 Q362 170 362 240 Q350 200 300 200 Q250 200 238 240 Z" fill="#3a2a22"/>
+        <circle cx="278" cy="250" r="6" fill="#222"/><circle cx="322" cy="250" r="6" fill="#222"/>
+        <path d="M285 275 Q300 288 315 275" stroke="#c0504d" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <rect x="380" y="250" width="42" height="74" rx="8" fill="#222" transform="rotate(12 401 287)"/>
+        <path d="M350 360 Q390 330 395 300" stroke="#253a6b" stroke-width="30" fill="none" stroke-linecap="round"/>
+      </g>
+      <g class="spot" data-id="nametag">
+        <rect x="222" y="360" width="62" height="24" rx="3" fill="#fff" stroke="#999"/>
+        <text x="253" y="377" text-anchor="middle" font-size="12" font-weight="700" fill="#253a6b">김하늘</text>
+        <text x="253" y="398" text-anchor="middle" font-size="9" fill="#cfd8ff">가상중</text>
+      </g>
+      <g class="spot" data-id="cat" transform="translate(30 165)">
+        <ellipse cx="560" cy="270" rx="26" ry="20" fill="#f2f2f2" stroke="#ccc"/>
+        <circle cx="560" cy="245" r="17" fill="#f2f2f2" stroke="#ccc"/>
+        <path d="M546 236 L548 222 L556 232 Z M574 236 L572 222 L564 232 Z" fill="#f2f2f2" stroke="#ccc"/>
+        <circle cx="554" cy="245" r="2.5"/><circle cx="566" cy="245" r="2.5"/>
+      </g>
+    </svg>`,
+
+  // 뉴스 미션: 홍수 사진 (맥락 조작)
+  flood: () => `
+    <svg viewBox="0 0 400 240" class="photo-svg" role="img" aria-label="물에 잠긴 거리 사진">
+      <rect width="400" height="240" fill="#8fa3b3"/>
+      <rect x="10" y="40" width="80" height="140" fill="#6e7f8f"/><rect x="100" y="70" width="70" height="110" fill="#7d8e9e"/>
+      <rect x="290" y="30" width="100" height="150" fill="#66788a"/>
+      ${[0, 1, 2, 3].map(i => `<rect x="${22 + (i % 2) * 34}" y="${60 + Math.floor(i / 2) * 40}" width="20" height="24" fill="#cfe0ec"/>`).join('')}
+      <rect y="150" width="400" height="90" fill="#7b6a4c" opacity=".9"/>
+      <path d="M0 160 Q50 150 100 160 T200 160 T300 160 T400 160 V240 H0 Z" fill="#8a7650"/>
+      <rect x="160" y="140" width="110" height="34" rx="12" fill="#c0392b"/>
+      <rect x="178" y="126" width="72" height="22" rx="8" fill="#a83226"/>
+      <rect x="185" y="130" width="25" height="14" fill="#cfe0ec"/><rect x="215" y="130" width="25" height="14" fill="#cfe0ec"/>
+      ${Array.from({ length: 30 }, (_, i) => `<line x1="${(i * 37) % 400}" y1="${(i * 23) % 140}" x2="${(i * 37) % 400 - 6}" y2="${(i * 23) % 140 + 14}" stroke="#dfe8ef" stroke-width="1.5" opacity=".7"/>`).join('')}
+    </svg>`,
+
+  // 뉴스 미션: 기사 자료 사진(관련 없는 일반 사진)
+  classroom: () => `
+    <svg viewBox="0 0 400 200" class="photo-svg" role="img" aria-label="교실에서 휴대폰을 보는 학생들">
+      <rect width="400" height="200" fill="#e8eef5"/>
+      <rect x="20" y="20" width="160" height="70" fill="#2f5a3b"/>
+      <rect y="150" width="400" height="50" fill="#c9a77c"/>
+      ${[70, 170, 270, 350].map((x, i) => `
+        <circle cx="${x}" cy="${105 - (i % 2) * 6}" r="20" fill="#ffd9b8"/>
+        <path d="M${x - 22} ${102 - (i % 2) * 6} Q${x} ${70 - (i % 2) * 6} ${x + 22} ${102 - (i % 2) * 6}" fill="${['#3a2a22', '#222', '#6b3e26', '#2b2b2b'][i]}"/>
+        <rect x="${x - 26}" y="${125 - (i % 2) * 6}" width="52" height="40" rx="14" fill="${['#253a6b', '#3b5998', '#253a6b', '#4a6fa5'][i]}"/>
+        <rect x="${x - 8}" y="${128 - (i % 2) * 6}" width="16" height="22" rx="3" fill="#222"/>`).join('')}
+    </svg>`,
+
+  // AI 미션: AI가 만든 공원 그림 (오류 찾기)
+  aiPark: () => `
+    <svg viewBox="0 0 800 480" class="scene-svg" role="img" aria-label="AI가 만든 공원 그림">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#e6f6ff"/></linearGradient></defs>
+      <rect width="800" height="480" fill="url(#sky)"/>
+      <rect y="330" width="800" height="150" fill="#7cc576"/>
+      <g class="spot" data-id="cloud"><ellipse cx="140" cy="80" rx="60" ry="24" fill="#fff"/><ellipse cx="180" cy="66" rx="40" ry="22" fill="#fff"/></g>
+      <g class="spot" data-id="bird"><path d="M560 70 q12 -12 24 0 q12 -12 24 0" stroke="#333" stroke-width="3" fill="none"/></g>
+      <g class="spot" data-id="tree">
+        <rect x="70" y="230" width="26" height="110" fill="#7a4e2c"/>
+        <circle cx="83" cy="210" r="60" fill="#3f9b5c"/><circle cx="50" cy="240" r="34" fill="#4fb36d"/><circle cx="118" cy="236" r="34" fill="#4fb36d"/>
+      </g>
+      <g class="spot" data-id="clock">
+        <rect x="640" y="120" width="70" height="230" fill="#c9b79c"/>
+        <path d="M630 120 L675 70 L720 120 Z" fill="#a0522d"/>
+        <circle cx="675" cy="165" r="30" fill="#fff" stroke="#555" stroke-width="4"/>
+        <text x="675" y="149" text-anchor="middle" font-size="11" font-weight="700">13</text>
+        <text x="696" y="170" text-anchor="middle" font-size="11" font-weight="700">7</text>
+        <text x="675" y="191" text-anchor="middle" font-size="11" font-weight="700">2</text>
+        <text x="653" y="170" text-anchor="middle" font-size="11" font-weight="700">9</text>
+        <line x1="675" y1="165" x2="675" y2="146" stroke="#222" stroke-width="3"/><line x1="675" y1="165" x2="690" y2="160" stroke="#222" stroke-width="3"/><line x1="675" y1="165" x2="662" y2="176" stroke="#222" stroke-width="3"/>
+      </g>
+      <g class="spot" data-id="sign">
+        <rect x="200" y="250" width="10" height="100" fill="#7a4e2c"/>
+        <rect x="150" y="215" width="150" height="50" rx="6" fill="#fff8e1" stroke="#7a4e2c" stroke-width="3"/>
+        <text x="225" y="236" text-anchor="middle" font-size="15" font-weight="700" fill="#5a4214">가상공웡</text>
+        <text x="225" y="255" text-anchor="middle" font-size="12" fill="#5a4214">ㄴㅗㄹ이티 입구ㅇ</text>
+      </g>
+      <g class="spot" data-id="bench">
+        <rect x="300" y="330" width="160" height="16" rx="4" fill="#a0522d"/>
+        <rect x="300" y="300" width="160" height="12" rx="4" fill="#a0522d"/>
+        <rect x="310" y="346" width="10" height="40" fill="#555"/><rect x="440" y="346" width="10" height="18" fill="#555"/>
+        <rect x="372" y="346" width="10" height="40" fill="#555"/>
+      </g>
+      <g>
+        <circle cx="540" cy="210" r="34" fill="#ffd9b8"/>
+        <path d="M506 205 Q510 165 540 168 Q572 166 574 205 Q560 185 540 186 Q520 186 506 205 Z" fill="#3a2a22"/>
+        <circle cx="528" cy="212" r="4"/><circle cx="552" cy="212" r="4"/>
+        <path d="M530 226 Q540 234 550 226" stroke="#c0504d" stroke-width="3" fill="none"/>
+        <rect x="510" y="244" width="60" height="90" rx="20" fill="#ff7b5c"/>
+        <rect x="514" y="330" width="18" height="60" fill="#334"/><rect x="548" y="330" width="18" height="60" fill="#334"/>
+        <path d="M566 262 L605 222" stroke="#ff7b5c" stroke-width="16" stroke-linecap="round"/>
+      </g>
+      <g class="spot" data-id="hand">
+        <circle cx="612" cy="210" r="14" fill="#ffd9b8"/>
+        ${[-50, -25, 0, 25, 50, 75].map(a => `<rect x="608" y="178" width="7" height="22" rx="3.5" fill="#ffd9b8" transform="rotate(${a} 612 210)"/>`).join('')}
+      </g>
+      <g class="spot" data-id="dog">
+        <ellipse cx="250" cy="390" rx="36" ry="20" fill="#d9a066"/><circle cx="286" cy="372" r="16" fill="#d9a066"/>
+        <ellipse cx="294" cy="362" rx="6" ry="10" fill="#a8743f"/><circle cx="290" cy="370" r="2.5"/>
+        <rect x="226" y="400" width="7" height="20" fill="#d9a066"/><rect x="262" y="400" width="7" height="20" fill="#d9a066"/>
+      </g>
+      <g class="spot" data-id="lamp">
+        <rect x="740" y="200" width="8" height="160" fill="#444"/><rect x="726" y="180" width="36" height="24" rx="4" fill="#ffe27a" stroke="#444" stroke-width="3"/>
+      </g>
+    </svg>`,
+
+  phoneShell: inner => `<div class="phone-shell"><div class="phone-notch"></div>${inner}</div>`,
+};
