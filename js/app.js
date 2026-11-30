@@ -54,12 +54,17 @@ function renderStart() {
   const s = state.student || {};
   show(`
     <section class="hero">
-      <p class="eyebrow">스스로 배우는 체험형 학습</p>
-      <h1>디지털 세상에서<br>나를 지키는 4가지 힘</h1>
-      <p>가짜뉴스, 개인정보, 피싱, AI. 직접 체험하며 배우고, 4가지를 모두 마치면 이수증을 받을 수 있어요.</p>
+      <div class="hero-copy">
+        <h1>디지털 섬<br>탐험대</h1>
+        <p>가짜뉴스, 개인정보, 피싱, AI. 네 개의 섬에서 게임으로 배우고, 모두 지켜내면 보물섬에서 이수증을 받아요.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        ${ART.island('news', '#3d6bff')}${ART.island('footprint', '#18b87a')}${ART.island('phishing', '#ff7a2f')}${ART.island('ai', '#9b5cff')}
+        <div class="hero-mascot">${ART.mascot(96)}</div>
+      </div>
     </section>
     <form id="startForm" class="panel form">
-      <h2>학습자 정보</h2>
+      <h2>탐험대원 등록</h2>
       <div class="grid2">
         <label>학교<input name="school" required maxlength="30" value="${esc(s.school)}" placeholder="예: 가상중학교"></label>
         <label>이름<input name="name" required maxlength="20" value="${esc(s.name)}" placeholder="이수증에 표시됩니다"></label>
@@ -76,7 +81,7 @@ function renderStart() {
             <b>${LEVELS[l]}</b><span>${['제한 시간 없이 천천히', '적당한 제한 시간', '빠른 제한 시간에 도전'][l - 1]}</span></label>`).join('')}
       </div>
       <p class="hint">입력한 정보는 학습 결과 확인과 이수증 발급에만 사용됩니다.${online() ? '' : ' (현재 체험 모드: 결과가 서버로 전송되지 않습니다)'}</p>
-      <button class="btn primary big" type="submit">시작하기</button>
+      <button class="btn primary big" type="submit">탐험 시작</button>
     </form>`);
   document.getElementById('startForm').onsubmit = e => {
     e.preventDefault();
@@ -92,7 +97,8 @@ function renderStart() {
 }
 
 /* ---------- 2. 탐험 지도 ---------- */
-const STATIONS = [{ x: 70, y: 300 }, { x: 240, y: 135 }, { x: 430, y: 285 }, { x: 620, y: 130 }, { x: 800, y: 280 }, { x: 915, y: 120 }];
+const STATIONS = [{ x: 75, y: 360 }, { x: 235, y: 150 }, { x: 420, y: 330 }, { x: 610, y: 140 }, { x: 790, y: 330 }, { x: 910, y: 150 }];
+const ROUTE = STATIONS.map((p, i) => { if (!i) return `M${p.x} ${p.y}`; const q = STATIONS[i - 1], d = (p.x - q.x) / 2; return `C${q.x + d} ${q.y} ${p.x - d} ${p.y} ${p.x} ${p.y}`; }).join(' ');
 const starsOf = r => (r.score / r.total >= 0.9 ? 3 : r.score / r.total >= 0.6 ? 2 : 1);
 const starHtml = n => `<span class="stars">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 
@@ -108,18 +114,17 @@ function renderMap() {
       <div class="stats"><div><b>${done}</b>/4<span>완료한 섬</span></div><div><b>${stars}</b>/12<span>모은 별</span></div></div>
     </section>
     <section class="worldmap">
-      <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M70 300 Q150 135 240 135 T430 285 T620 130 T800 280 T915 120" fill="none" stroke="#c7d2ea" stroke-width="14" stroke-linecap="round"/>
-        <path d="M70 300 Q150 135 240 135 T430 285 T620 130 T800 280 T915 120" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 12"/>
+      <svg viewBox="0 0 1000 460" preserveAspectRatio="none" aria-hidden="true">
+        <path d="${ROUTE}" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="2 16" stroke-linecap="round" opacity=".9"/>
       </svg>
-      <div class="station start" style="left:7%;top:75%"><div class="dot">출발</div></div>
+      <div class="station start" style="left:7.5%;top:${360 / 4.6}%">${ART.island('start', '#7bd389')}<div class="plate">출발</div></div>
       ${MISSIONS.map((m, i) => {
         const s = STATIONS[i + 1], r = state.results[m.id];
-        return `<button class="station ${r ? 'done' : ''}" style="left:${s.x / 10}%;top:${s.y / 4}%;--c:${m.color}" data-go="${m.id}">
-          <div class="dot">${m.no}</div><div class="st-label"><b>${m.title}</b>${r ? starHtml(starsOf(r)) : `<span>${m.subtitle}</span>`}</div></button>`;
+        return `<button class="station ${r ? 'done' : ''}" style="left:${s.x / 10}%;top:${s.y / 4.6}%;--c:${m.color}" data-go="${m.id}" aria-label="${m.title} 시작">
+          ${ART.island(m.id, m.color)}<div class="plate"><b>${m.title}</b>${r ? starHtml(starsOf(r)) : ''}</div></button>`;
       }).join('')}
-      <button class="station goal ${allDone() ? 'open' : ''}" style="left:91.5%;top:30%" data-act="cert" ${allDone() ? '' : 'disabled'}><div class="dot">이수증</div></button>
-      <div class="token" style="left:${tokenAt.x / 10}%;top:${tokenAt.y / 4}%">${ART.mascot(44)}</div>
+      <button class="station goal ${allDone() ? 'open' : ''}" style="left:91%;top:${150 / 4.6}%" data-act="cert" ${allDone() ? '' : 'disabled'} aria-label="이수증 받기">${ART.island('goal', '#ffd23f')}<div class="plate">${allDone() ? '이수증 받기' : '보물섬'}</div></button>
+      <div class="token" style="left:${tokenAt.x / 10}%;top:${tokenAt.y / 4.6}%">${ART.mascot(48)}</div>
     </section>
     ${allDone() ? `
       <section class="complete-banner">

@@ -438,6 +438,167 @@ const GAMES = {
     };
   },
 
+  /* 타이밍: 가짜뉴스 도장 컨베이어 */
+  conveyor(r, el, ctx) {
+    const items = r.items, speed = [0, 120, 160, 210][ctx.level], gap = 330, cardW = 230;
+    const res = {};
+    let x0 = 0, last = 0, running = false, score = 0;
+    el.innerHTML = `
+      <div class="hud"><span>처리 <b id="cv-n">0</b> / ${items.length}</span><span class="combo" id="cv-msg"></span><span>점수 <b id="cv-s">0</b></span></div>
+      <div class="belt" id="cv-belt">
+        <div class="belt-zone"><span>도장 구역</span></div>
+        <div class="belt-track" id="cv-track">${items.map((it, i) => `
+          <div class="belt-card" data-i="${i}" style="width:${cardW}px"><em>${it.src}</em><b>${it.text}</b><div class="stamp"></div></div>`).join('')}</div>
+        <div class="belt-floor"></div>
+      </div>
+      <div class="actions center"><button class="btn primary big" id="cv-start">컨베이어 작동!</button><button class="btn stamp-btn big" id="cv-hit" disabled>가짜 도장 쾅! <kbd>Space</kbd></button></div>
+      <div id="cv-fb"></div>`;
+    const belt = el.querySelector('#cv-belt'), cards = [...el.querySelectorAll('.belt-card')];
+    const zone = () => { const z = belt.querySelector('.belt-zone'); return [z.offsetLeft, z.offsetLeft + z.offsetWidth]; };
+    const xOf = i => x0 + i * gap;
+    const msg = (t, kind) => { const m = el.querySelector('#cv-msg'); m.textContent = t; m.className = 'combo ' + kind; };
+    const settle = (i, outcome) => {
+      if (res[i]) return;
+      res[i] = outcome;
+      const ok = outcome === 'hit' || outcome === 'pass';
+      if (ok) score++;
+      cards[i].classList.add(outcome);
+      el.querySelector('#cv-s').textContent = score;
+      el.querySelector('#cv-n').textContent = Object.keys(res).length;
+      if (outcome === 'miss') { msg('가짜를 놓쳤어요!', 'bad'); SFX.bad(); }
+      if (outcome === 'pass') { msg('진짜 뉴스 통과', 'good'); }
+    };
+    const frame = () => {
+      const now = performance.now(), dt = (now - last) / 1000;
+      last = now;
+      x0 -= speed * dt;
+      const [zl] = zone();
+      cards.forEach((c, i) => {
+        const x = xOf(i);
+        c.style.transform = `translateX(${x}px)`;
+        if (!res[i] && x + cardW / 2 < zl - 10) settle(i, items[i].fake ? 'miss' : 'pass');
+      });
+      if (Object.keys(res).length === items.length) end();
+    };
+    const hit = () => {
+      if (!running) return;
+      const [zl, zr] = zone();
+      const i = cards.findIndex((c, k) => !res[k] && xOf(k) + cardW / 2 > zl && xOf(k) + cardW / 2 < zr);
+      belt.classList.remove('thump'); void belt.offsetWidth; belt.classList.add('thump');
+      if (i < 0) { msg('헛도장!', 'bad'); SFX.tick(); return; }
+      cards[i].querySelector('.stamp').textContent = '가짜';
+      if (items[i].fake) { settle(i, 'hit'); msg('정확해요! 쾅!', 'good'); SFX.good(); }
+      else { settle(i, 'wrongstamp'); msg('앗, 진짜 뉴스에 찍었어요', 'bad'); SFX.bad(); }
+    };
+    const end = () => {
+      running = false;
+      ctx.clearTimers();
+      el.querySelector('#cv-hit').disabled = true;
+      const label = { hit: '도장 성공', pass: '통과 성공', miss: '가짜를 놓침', wrongstamp: '진짜에 도장' };
+      el.querySelector('#cv-fb').innerHTML = `<h4>뉴스 복습</h4><div class="explain-list">${items.map((it, i) => `
+        <div class="${res[i] === 'hit' || res[i] === 'pass' ? 'ok' : 'no'}"><b>[${it.fake ? '가짜' : '진짜'}] ${it.text}</b> (${label[res[i]]})<p>${it.explain}</p></div>`).join('')}</div>`;
+      ctx.done({ score, max: items.length, wrong: items.map((it, i) => (res[i] === 'hit' || res[i] === 'pass') ? null : it.id).filter(Boolean) });
+    };
+    el.querySelector('#cv-start').onclick = e => {
+      e.target.remove();
+      x0 = belt.clientWidth + 20;
+      cards.forEach((c, i) => { c.style.transform = `translateX(${xOf(i)}px)`; });
+      el.querySelector('#cv-hit').disabled = false;
+      running = true;
+      last = performance.now();
+      ctx.interval(frame, 16);
+    };
+    el.querySelector('#cv-hit').onclick = hit;
+    ctx.listen(document, 'keydown', e => { if (e.code === 'Space' && running) { e.preventDefault(); hit(); } });
+  },
+
+  /* 타이밍: 리듬 판정 */
+  rhythm(r, el, ctx) {
+    const notes = shuffle(r.notes), travel = [0, 4.2, 3.4, 2.6][ctx.level], every = [0, 1.9, 1.6, 1.25][ctx.level];
+    const H = 380, LINE = 320, WIN = 0.5, PERFECT = 0.16;
+    const res = {};
+    let t0 = 0, running = false, score = 0, perfect = 0, combo = 0, best = 0;
+    el.innerHTML = `
+      <div class="hud"><span>판정 <b id="rh-n">0</b> / ${notes.length}</span><span class="combo" id="rh-c"></span><span>점수 <b id="rh-s">0</b></span></div>
+      <div class="rhythm" style="height:${H}px">
+        <div class="rh-lane"></div>
+        <div class="rh-line" style="top:${LINE}px"></div>
+        ${notes.map((n, i) => `<div class="rh-note" data-i="${i}">${n.text}</div>`).join('')}
+        <div class="rh-judge" id="rh-j"></div>
+        <div class="rh-count" id="rh-cd"></div>
+      </div>
+      <div class="rh-btns">
+        <button class="btn rh-a big" data-v="a" disabled>${r.labels[0]} <kbd>←</kbd></button>
+        <button class="btn rh-b big" data-v="b" disabled>${r.labels[1]} <kbd>→</kbd></button>
+      </div>
+      <div class="actions center"><button class="btn primary big" id="rh-start">시작!</button></div>
+      <div id="rh-fb"></div>`;
+    const els = [...el.querySelectorAll('.rh-note')], judge = el.querySelector('#rh-j');
+    const hitT = i => 1 + i * every + travel;
+    const pop = (t, kind) => { judge.textContent = t; judge.className = 'rh-judge show ' + kind; };
+    const settle = (i, kind) => {
+      res[i] = kind;
+      const ok = kind === 'perfect' || kind === 'good';
+      if (ok) { score++; combo++; best = Math.max(best, combo); if (kind === 'perfect') perfect++; SFX.good(); }
+      else { combo = 0; SFX.bad(); }
+      els[i].classList.add(ok ? 'done-ok' : 'done-no');
+      pop({ perfect: '완벽!', good: '좋아!', wrong: '반대예요!', miss: '놓침' }[kind], ok ? 'good' : 'bad');
+      el.querySelector('#rh-s').textContent = score;
+      el.querySelector('#rh-n').textContent = Object.keys(res).length;
+      el.querySelector('#rh-c').textContent = combo >= 3 ? `${combo} 콤보!` : '';
+    };
+    const frame = () => {
+      const t = (performance.now() - t0) / 1000;
+      els.forEach((n, i) => {
+        const y = LINE - ((hitT(i) - t) / travel) * LINE;
+        n.style.transform = `translate(-50%, ${y - 24}px)`;
+        n.style.opacity = y < -60 || res[i] ? (res[i] ? 0.25 : 0) : 1;
+        if (!res[i] && t > hitT(i) + WIN) settle(i, 'miss');
+      });
+      if (Object.keys(res).length === notes.length) end();
+    };
+    const press = v => {
+      if (!running) return;
+      const t = (performance.now() - t0) / 1000;
+      el.querySelector(`.rh-btns [data-v="${v}"]`).classList.add('pressed');
+      ctx.timeout(() => el.querySelector(`.rh-btns [data-v="${v}"]`)?.classList.remove('pressed'), 120);
+      const i = notes.findIndex((n, k) => !res[k] && Math.abs(t - hitT(k)) <= WIN);
+      if (i < 0) { pop('너무 빨라요', 'bad'); return; }
+      if (notes[i].answer !== v) return settle(i, 'wrong');
+      settle(i, Math.abs(t - hitT(i)) <= PERFECT ? 'perfect' : 'good');
+    };
+    const end = () => {
+      running = false;
+      ctx.clearTimers();
+      el.querySelectorAll('.rh-btns .btn').forEach(b => b.disabled = true);
+      el.querySelector('#rh-fb').innerHTML = `
+        <div class="rh-summary"><div><b>${perfect}</b><span>완벽</span></div><div><b>${score - perfect}</b><span>좋아</span></div><div><b>${notes.length - score}</b><span>놓침/반대</span></div><div><b>${best}</b><span>최대 콤보</span></div></div>
+        <div class="explain-list">${notes.map((n, i) => `<div class="${res[i] === 'perfect' || res[i] === 'good' ? 'ok' : 'no'}"><b>${n.text}</b> -> ${r.labels[n.answer === 'a' ? 0 : 1]}<p>${n.explain}</p></div>`).join('')}</div>`;
+      ctx.done({ score, max: notes.length, wrong: notes.filter((n, i) => !(res[i] === 'perfect' || res[i] === 'good')).map(n => n.id) }, r.outro);
+    };
+    el.querySelectorAll('.rh-btns .btn').forEach(b => b.onclick = () => press(b.dataset.v));
+    ctx.listen(document, 'keydown', e => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); press('a'); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); press('b'); }
+    });
+    el.querySelector('#rh-start').onclick = e => {
+      e.target.closest('.actions').remove();
+      const cd = el.querySelector('#rh-cd');
+      let n = 3;
+      cd.textContent = n; SFX.tick();
+      ctx.interval(() => {
+        n--;
+        if (n > 0) { cd.textContent = n; SFX.tick(); return; }
+        ctx.clearTimers();
+        cd.textContent = '';
+        el.querySelectorAll('.rh-btns .btn').forEach(b => b.disabled = false);
+        running = true;
+        t0 = performance.now();
+        ctx.interval(frame, 16);
+      }, 700);
+    };
+  },
+
   /* 문자 방어 아케이드 */
   arcade(r, el, ctx) {
     const msgs = shuffle(r.messages), limit = [0, 15, 11, 7][ctx.level], max = r.lives || 3;

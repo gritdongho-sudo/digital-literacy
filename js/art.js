@@ -2,7 +2,7 @@
 const ART = {
   mascot: (size = 64) => `
     <svg class="mascot" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
-      <ellipse cx="50" cy="58" rx="34" ry="36" fill="#5b6cff"/>
+      <ellipse cx="50" cy="58" rx="34" ry="36" fill="#5b6cff" stroke="#1f1b4d" stroke-width="3"/>
       <path d="M22 30 L30 14 L40 28 Z M78 30 L70 14 L60 28 Z" fill="#5b6cff"/>
       <ellipse cx="50" cy="66" rx="22" ry="22" fill="#e9ecff"/>
       <circle cx="37" cy="44" r="13" fill="#fff"/><circle cx="63" cy="44" r="13" fill="#fff"/>
@@ -170,6 +170,26 @@ const ART = {
         <rect x="740" y="200" width="8" height="160" fill="#444"/><rect x="726" y="180" width="36" height="24" rx="4" fill="#ffe27a" stroke="#444" stroke-width="3"/>
       </g>
     </svg>`,
+
+
+  // 지도용 섬 일러스트
+  island: (kind, color) => {
+    const icons = {
+      news: `<g transform="translate(58 18)"><rect x="0" y="6" width="44" height="34" rx="3" fill="#fff" stroke="#1f1b4d" stroke-width="3"/><rect x="5" y="11" width="16" height="12" fill="${color}"/><path d="M25 13h14M25 19h14M5 28h34M5 34h26" stroke="#1f1b4d" stroke-width="2.5" stroke-linecap="round"/><circle cx="40" cy="4" r="9" fill="#ffd23f" stroke="#1f1b4d" stroke-width="3"/><path d="M44 8l7 7" stroke="#1f1b4d" stroke-width="4" stroke-linecap="round"/></g>`,
+      footprint: `<g transform="translate(60 14)" fill="${color}" stroke="#1f1b4d" stroke-width="3"><ellipse cx="12" cy="28" rx="9" ry="13"/><circle cx="6" cy="10" r="3.5"/><circle cx="13" cy="8" r="3.5"/><circle cx="20" cy="11" r="3"/><ellipse cx="34" cy="20" rx="9" ry="13"/><circle cx="28" cy="2" r="3.5"/><circle cx="35" cy="0" r="3.5"/><circle cx="42" cy="3" r="3"/></g>`,
+      phishing: `<g transform="translate(62 10)"><rect x="0" y="4" width="30" height="46" rx="6" fill="#fff" stroke="#1f1b4d" stroke-width="3"/><rect x="5" y="12" width="20" height="10" rx="3" fill="${color}"/><path d="M42 0v24a8 8 0 1 1-16 0" fill="none" stroke="#1f1b4d" stroke-width="4" stroke-linecap="round"/><path d="M26 24l-4-5" stroke="#1f1b4d" stroke-width="4" stroke-linecap="round"/></g>`,
+      ai: `<g transform="translate(60 12)"><path d="M22 0v8" stroke="#1f1b4d" stroke-width="3"/><circle cx="22" cy="0" r="4" fill="#ffd23f" stroke="#1f1b4d" stroke-width="2.5"/><rect x="2" y="8" width="40" height="32" rx="9" fill="#fff" stroke="#1f1b4d" stroke-width="3"/><circle cx="15" cy="23" r="5" fill="${color}"/><circle cx="29" cy="23" r="5" fill="${color}"/><path d="M15 33h14" stroke="#1f1b4d" stroke-width="3" stroke-linecap="round"/></g>`,
+      start: `<g transform="translate(66 6)"><path d="M6 4v46" stroke="#1f1b4d" stroke-width="4" stroke-linecap="round"/><path d="M8 6h26l-7 9 7 9H8z" fill="#ff4f6d" stroke="#1f1b4d" stroke-width="3" stroke-linejoin="round"/></g>`,
+      goal: `<g transform="translate(56 14)"><rect x="0" y="16" width="48" height="28" rx="4" fill="#c7772f" stroke="#1f1b4d" stroke-width="3"/><path d="M0 22q24-26 48 0" fill="#e0913f" stroke="#1f1b4d" stroke-width="3"/><rect x="20" y="20" width="8" height="10" rx="2" fill="#ffd23f" stroke="#1f1b4d" stroke-width="2.5"/><path d="M0 30h48" stroke="#1f1b4d" stroke-width="3"/></g>`,
+    };
+    return `<svg viewBox="0 0 160 110" class="island" aria-hidden="true">
+      <ellipse cx="80" cy="84" rx="74" ry="22" fill="#bdeefe" opacity=".9"/>
+      <ellipse cx="80" cy="80" rx="62" ry="19" fill="#f6d58e" stroke="#1f1b4d" stroke-width="3"/>
+      <path d="M26 76q8-26 54-28q46 2 54 28q-54 12-108 0z" fill="${color}" stroke="#1f1b4d" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M40 70q40 8 80 0" stroke="#fff" stroke-width="3" opacity=".35" fill="none" stroke-linecap="round"/>
+      ${icons[kind]}
+    </svg>`;
+  },
 
   phoneShell: inner => `<div class="phone-shell"><div class="phone-notch"></div>${inner}</div>`,
 };
