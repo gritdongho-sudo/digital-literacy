@@ -16,7 +16,8 @@
 index.html
 css/style.css
 js/config.js        <- 배포 후 수정하는 유일한 파일
-js/art.js           <- 직접 그린 SVG 일러스트
+js/art.js           <- 직접 그린 SVG 일러스트 (섬, 캐릭터, 장면)
+js/sea.js           <- 바다 WebGL 셰이더 배경 (미지원 기기는 그라데이션으로 대체)
 js/missions.js      <- 미션, 게임 라운드 데이터, 해설, 보드게임 OX 카드
 js/games.js         <- 게임 종류별 동작, 보드게임
 js/app.js           <- 화면 동작

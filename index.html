@@ -17,9 +17,37 @@
     <div class="top-right"><button id="mute" class="btn small ghost"></button><div id="who" class="who"></div></div>
   </header>
   <main id="app"></main>
-  <footer class="no-print">모든 체험 사례의 이름, 기관, 전화번호, 주소는 학습을 위해 만든 가상의 정보입니다.</footer>
+  <footer id="site-footer" class="site-footer no-print" hidden>
+    <svg class="ft-wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q75 0 150 30 T300 30 T450 30 T600 30 T750 30 T900 30 T1050 30 T1200 30 V60 H0 Z"/></svg>
+    <div class="ft-inner">
+      <div class="ft-cols">
+        <nav aria-label="섬 바로가기">
+          <h3>섬 지도</h3>
+          <ul id="ft-islands"></ul>
+        </nav>
+        <div>
+          <h3>알아 두세요</h3>
+          <ul>
+            <li>모든 체험 사례의 이름, 기관, 전화번호, 주소는 학습용 가상 정보예요.</li>
+            <li>입력한 이름과 학교는 학습 결과와 이수증에만 쓰여요.</li>
+            <li>진행 기록은 이 기기의 브라우저에 저장돼요.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>선생님께</h3>
+          <ul>
+            <li><a href="https://github.com/gritdongho-sudo/digital-literacy#readme" target="_blank" rel="noopener">설치와 운영 안내 (GitHub)</a></li>
+            <li>결과는 연결한 구글 시트로 모여요.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="ft-word" aria-hidden="true"><span>디지털 섬</span><span>탐험대</span><div class="ft-mascot"></div></div>
+      <p class="ft-legal">2026 디지털 섬 탐험대. 학교 수업용 비상업 교육 자료입니다.</p>
+    </div>
+  </footer>
   <script src="js/config.js"></script>
   <script src="js/art.js"></script>
+  <script src="js/sea.js"></script>
   <script src="js/missions.js"></script>
   <script src="js/games.js"></script>
   <script src="js/app.js"></script>

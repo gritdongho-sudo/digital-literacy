@@ -43,47 +43,98 @@ function header() {
     : '';
 }
 
-function show(html) {
+function show(html, opts = {}) {
   app.innerHTML = html;
   header();
+  document.getElementById('site-footer').hidden = !opts.footer;
   window.scrollTo(0, 0);
 }
 
 /* ---------- 1. 시작 ---------- */
 function renderStart() {
   const s = state.student || {};
+  const lv = s.level || 2;
   show(`
-    <section class="hero">
-      <div class="hero-copy">
+    <section class="landing-hero" id="lh">
+      <div class="lh-copy">
         <h1>디지털 섬<br>탐험대</h1>
         <p>가짜뉴스, 개인정보, 피싱, AI. 네 개의 섬에서 게임으로 배우고, 모두 지켜내면 보물섬에서 이수증을 받아요.</p>
+        <a class="btn light big" href="#ticket">탑승권 받기</a>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        ${ART.island('news', '#3d6bff')}${ART.island('footprint', '#18b87a')}${ART.island('phishing', '#ff7a2f')}${ART.island('ai', '#9b5cff')}
-        <div class="hero-mascot">${ART.mascot(96)}</div>
+      <div class="lh-islands" aria-hidden="true">
+        ${MISSIONS.map((m, i) => `<div class="lh-isl i${i}">${ART.island(m.id, m.color)}</div>`).join('')}
+        <div class="lh-boat">${ART.mascot(84)}</div>
       </div>
+      <svg class="wave-edge" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q75 0 150 30 T300 30 T450 30 T600 30 T750 30 T900 30 T1050 30 T1200 30 V60 H0 Z"/></svg>
     </section>
-    <form id="startForm" class="panel form">
-      <h2>탐험대원 등록</h2>
-      <div class="grid2">
-        <label>학교<input name="school" required maxlength="30" value="${esc(s.school)}" placeholder="예: 가상중학교"></label>
-        <label>이름<input name="name" required maxlength="20" value="${esc(s.name)}" placeholder="이수증에 표시됩니다"></label>
-      </div>
-      <div class="grid3">
-        <label>학년<input name="grade" required type="number" min="1" max="6" value="${esc(s.grade)}"></label>
-        <label>반<input name="cls" required type="number" min="1" max="30" value="${esc(s.cls)}"></label>
-        <label>번호<input name="num" required type="number" min="1" max="60" value="${esc(s.num)}"></label>
-      </div>
-      <h2>난이도</h2>
-      <div class="levels">
-        ${[1, 2, 3].map(l => `
-          <label class="level"><input type="radio" name="level" value="${l}" ${(s.level || 2) === l ? 'checked' : ''}>
-            <b>${LEVELS[l]}</b><span>${['제한 시간 없이 천천히', '적당한 제한 시간', '빠른 제한 시간에 도전'][l - 1]}</span></label>`).join('')}
-      </div>
-      <p class="hint">입력한 정보는 학습 결과 확인과 이수증 발급에만 사용됩니다.${online() ? '' : ' (현재 체험 모드: 결과가 서버로 전송되지 않습니다)'}</p>
-      <button class="btn primary big" type="submit">탐험 시작</button>
-    </form>`);
-  document.getElementById('startForm').onsubmit = e => {
+
+    <section class="tour">
+      <h2 class="sec-title">네 개의 섬, 네 가지 힘</h2>
+      ${MISSIONS.map((m, i) => `
+        <article class="tour-row reveal ${i % 2 ? 'alt' : ''}" style="--c:${m.color}">
+          <div class="tour-art">${ART.island(m.id, m.color)}</div>
+          <div class="tour-text">
+            <h3>${m.title}</h3>
+            <p>${m.intro}</p>
+            <ul class="game-tags">${m.rounds.map(r => `<li>${r.title}</li>`).join('')}</ul>
+          </div>
+        </article>`).join('')}
+    </section>
+
+    <section class="how reveal">
+      <h2 class="sec-title">한 섬은 이렇게 진행돼요</h2>
+      <ol class="how-steps">
+        <li><b>비법 카드</b><span>카드를 뒤집으며 핵심 개념을 먼저 익혀요.</span></li>
+        <li><b>게임 라운드</b><span>타이밍, 퍼즐, 채팅 게임 4~5판에 도전해요.</span></li>
+        <li><b>생각 정리</b><span>배운 것을 내 생활과 연결해 글로 써요.</span></li>
+        <li><b>배지와 별</b><span>섬을 지키면 배지를 받고, 네 섬을 모두 지키면 이수증!</span></li>
+      </ol>
+    </section>
+
+    <section class="ticket-wrap" id="ticket">
+      <form id="startForm" class="ticket">
+        <div class="tk-main">
+          <h2>탑승권 발급</h2>
+          <p class="hint">디지털 섬행 배에 오를 탐험대원 정보를 적어 주세요.</p>
+          <div class="grid2">
+            <label>학교<input name="school" required maxlength="30" value="${esc(s.school)}" placeholder="예: 가상중학교"></label>
+            <label>이름<input name="name" required maxlength="20" value="${esc(s.name)}" placeholder="이수증에 표시돼요"></label>
+          </div>
+          <div class="grid3">
+            <label>학년<input name="grade" required type="number" min="1" max="6" value="${esc(s.grade)}"></label>
+            <label>반<input name="cls" required type="number" min="1" max="30" value="${esc(s.cls)}"></label>
+            <label>번호<input name="num" required type="number" min="1" max="60" value="${esc(s.num)}"></label>
+          </div>
+          <fieldset class="levels"><legend>난이도</legend>
+            ${[1, 2, 3].map(l => `
+              <label class="level"><input type="radio" name="level" value="${l}" ${lv === l ? 'checked' : ''}>
+                <b>${LEVELS[l]}</b><span>${['제한 시간 없이 천천히', '적당한 제한 시간', '빠른 제한 시간에 도전'][l - 1]}</span></label>`).join('')}
+          </fieldset>
+          <p class="hint">입력한 정보는 학습 결과 확인과 이수증 발급에만 사용돼요.${online() ? '' : ' 지금은 체험 모드라 결과가 서버로 전송되지 않아요.'}</p>
+        </div>
+        <div class="tk-stub">
+          <div class="tk-perf" aria-hidden="true"></div>
+          <span class="tk-label">탑승객</span><b id="tk-name">${esc(s.name) || '이름'}</b>
+          <span class="tk-label">출발</span><b id="tk-from">${esc(s.school) || '우리 학교'}</b>
+          <span class="tk-label">도착</span><b>디지털 섬 4곳</b>
+          <span class="tk-label">등급</span><b id="tk-lv">${LEVELS[lv]}</b>
+          <div class="barcode" aria-hidden="true"></div>
+          <button class="btn primary big" type="submit">탑승하기</button>
+        </div>
+      </form>
+    </section>`, { footer: true });
+  Sea.mount(document.getElementById('lh'), { deep: '#1d7fcf', shallow: '#7fdcf8' });
+  const form = document.getElementById('startForm');
+  const sync = () => {
+    document.getElementById('tk-name').textContent = form.name.value.trim() || '이름';
+    document.getElementById('tk-from').textContent = form.school.value.trim() || '우리 학교';
+    document.getElementById('tk-lv').textContent = LEVELS[form.level.value];
+  };
+  form.oninput = sync;
+  app.querySelector('.lh-copy a').onclick = e => { e.preventDefault(); document.getElementById('ticket').scrollIntoView({ behavior: 'smooth' }); form.school.focus({ preventScroll: true }); };
+  revealOnScroll();
+  parallax(document.getElementById('lh'));
+  form.onsubmit = e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
     const next = { school: f.school.trim(), name: f.name.trim(), grade: f.grade, cls: f.cls, num: f.num, level: Number(f.level) };
@@ -94,6 +145,24 @@ function renderStart() {
     save();
     renderMap();
   };
+}
+
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function revealOnScroll() {
+  const els = app.querySelectorAll('.reveal');
+  if (reduceMotion() || !('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 });
+  els.forEach(e => io.observe(e));
+}
+
+function parallax(hero) {
+  if (reduceMotion()) return;
+  const onScroll = () => {
+    if (!hero.isConnected) return window.removeEventListener('scroll', onScroll);
+    hero.style.setProperty('--sy', Math.min(window.scrollY, 500));
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
 }
 
 /* ---------- 2. 탐험 지도 ---------- */
@@ -153,7 +222,8 @@ function renderMap() {
     <div class="foot-actions">
       <button class="btn ghost small" data-act="edit">학습자 정보 수정</button>
       <button class="btn ghost small" data-act="reset">처음부터 다시</button>
-    </div>`);
+    </div>`, { footer: true });
+  Sea.mount(app.querySelector('.worldmap'));
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => startMission(b.dataset.go));
   app.querySelectorAll('[data-act="cert"]').forEach(b => b.onclick = renderCert);
   app.querySelector('[data-act="board"]').onclick = () => { app.innerHTML = ''; window.scrollTo(0, 0); BOARD.render(app, renderMap); };
@@ -478,6 +548,14 @@ async function renderCert() {
 }
 
 /* ---------- 시작 ---------- */
+document.getElementById('ft-islands').innerHTML = MISSIONS.map(m => `<li><button class="ft-link" data-go="${m.id}" style="--c:${m.color}">${m.title}</button></li>`).join('');
+document.querySelector('.ft-mascot').innerHTML = ART.mascot(90);
+document.getElementById('ft-islands').onclick = e => {
+  const b = e.target.closest('[data-go]');
+  if (!b) return;
+  if (state.student) startMission(b.dataset.go);
+  else document.getElementById('ticket')?.scrollIntoView({ behavior: 'smooth' });
+};
 document.getElementById('home').onclick = e => { e.preventDefault(); leaveRun(); state.student ? renderMap() : renderStart(); };
 const muteBtn = document.getElementById('mute');
 const muteLabel = () => { muteBtn.textContent = SFX.muted ? '소리 꺼짐' : '소리 켜짐'; };
