@@ -248,6 +248,13 @@ function renderMap() {
         </article>`;
       }).join('')}
     </section>
+    <section class="collection">
+      <h2>탐험 도감</h2>
+      <p class="hint">섬을 지키면 그 섬의 측량 도판이 도감에 채워져요.</p>
+      <div class="col-grid">${MISSIONS.map(m => state.results[m.id]
+        ? `<button class="col-slot open" data-art="${m.id}" style="--c:${m.color}"><img src="assets/cards/${m.id}.webp" alt="${m.title} 도감 카드" loading="lazy"></button>`
+        : `<div class="col-slot locked" style="--c:${m.color}"><span>No. ${m.no}</span><b>?</b><em>${m.title}</em></div>`).join('')}</div>
+    </section>
     <section class="bonus">
       <div><b>보너스 게임</b><h3>해커봇과 복습 보드게임 대결</h3><p>주사위를 굴리고 OX 카드를 맞히며 먼저 도착하세요. 언제든 할 수 있어요.</p></div>
       <button class="btn big" data-act="board">보드게임 하기</button>
@@ -259,6 +266,7 @@ function renderMap() {
   Sea.mount(app.querySelector('.worldmap'));
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => startMission(b.dataset.go));
   app.querySelectorAll('[data-act="cert"]').forEach(b => b.onclick = renderCert);
+  app.querySelectorAll('[data-art]').forEach(b => b.onclick = () => openArt(b.dataset.art));
   app.querySelector('[data-act="board"]').onclick = () => { app.innerHTML = ''; window.scrollTo(0, 0); BOARD.render(app, renderMap); };
   app.querySelector('[data-act="edit"]').onclick = renderStart;
   app.querySelector('[data-act="reset"]').onclick = () => {
@@ -464,6 +472,15 @@ async function finishMission() {
   flushPending();
 }
 
+function openArt(id) {
+  const m = MISSIONS.find(x => x.id === id);
+  const o = document.createElement('div');
+  o.className = 'lightbox';
+  o.innerHTML = `<figure><img src="assets/cards/${id}.png" alt="${m.title} 도감 카드"><figcaption>No. ${m.no} ${m.title} | ${m.badge}<a href="assets/cards/${id}.png" download="도감카드_${m.title}.png">이미지 저장</a></figcaption></figure>`;
+  o.onclick = e => { if (e.target.tagName !== 'A') o.remove(); };
+  document.body.appendChild(o);
+}
+
 function renderClear(r) {
   const m = run.m;
   const remain = MISSIONS.filter(x => !state.results[x.id]).length;
@@ -471,8 +488,13 @@ function renderClear(r) {
   show(`
     <section class="panel clear" style="--c:${m.color}">
       <p class="eyebrow">${m.no} 미션 클리어!</p>
-      <div class="medal"><div class="ribbon"></div><div class="disc">${ART.mascot(70)}</div></div>
-      <h1>${m.badge} 배지 획득</h1>
+      <button class="art-card reveal-card" id="artCard" style="--c:${m.color}" aria-label="도감 카드 뒤집기">
+        <div class="ac-in">
+          <div class="ac-back"><span>군도 색인</span><b>No. ${m.no}</b><em>눌러서 도감 카드 확인</em></div>
+          <img class="ac-front" src="assets/cards/${m.id}.webp" alt="${m.title} 도감 카드">
+        </div>
+      </button>
+      <h1>${m.badge} 배지와 도감 카드 획득</h1>
       ${starHtml(st)}
       <div class="score"><b>${r.score}</b> / ${r.total}점</div>
       <div class="round-scores">${run.results.map(x => `<div><span>${m.rounds[x.round].title}</span><b>${x.score}/${x.max}</b></div>`).join('')}</div>
@@ -484,6 +506,9 @@ function renderClear(r) {
     </section>`);
   SFX.win();
   confetti();
+  const card = document.getElementById('artCard');
+  card.onclick = () => { card.classList.add('on'); SFX.good(); };
+  setTimeout(() => card.classList.add('on'), 1400);
   document.getElementById('again').onclick = () => startMission(m.id);
   document.getElementById('toMap').onclick = remain ? renderMap : renderCert;
 }
