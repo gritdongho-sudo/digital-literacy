@@ -599,6 +599,93 @@ const GAMES = {
     };
   },
 
+  /* 의사결정 시나리오: 선택이 게이지와 다음 장면, 엔딩을 바꿉니다 */
+  decision(r, el, ctx) {
+    const m = {};
+    r.meters.forEach(x => { m[x.id] = x.start; });
+    const path = [];
+    let node = r.start, step = 0;
+    const total = r.steps || 4;
+    el.innerHTML = `
+      <div class="dz">
+        <div class="dz-stage" id="dz-stage">
+          <div class="dz-meters">${r.meters.map(x => `
+            <div class="dz-meter" data-id="${x.id}"><span class="dz-ml">${x.label}</span>
+              <div class="dz-bar"><div style="width:${x.start}%;--mc:${x.color}"></div></div><b>${x.start}</b><i class="dz-delta"></i></div>`).join('')}</div>
+          <div class="dz-scene" id="dz-scene"></div>
+        </div>
+        <div class="dz-choices" id="dz-choices"></div>
+        <div id="dz-after"></div>
+      </div>`;
+    Sea.mount(el.querySelector('#dz-stage'), r.palette || {});
+    const stage = el.querySelector('#dz-stage'), scene = el.querySelector('#dz-scene'), box = el.querySelector('#dz-choices'), after = el.querySelector('#dz-after');
+    const clamp = v => Math.max(0, Math.min(100, v));
+
+    const setMeter = (id, d) => {
+      m[id] = clamp(m[id] + d);
+      const row = el.querySelector(`.dz-meter[data-id="${id}"]`);
+      row.querySelector('.dz-bar div').style.width = m[id] + '%';
+      row.querySelector('b').textContent = m[id];
+      const de = row.querySelector('.dz-delta');
+      de.textContent = (d > 0 ? '+' : '') + d;
+      de.className = 'dz-delta show ' + (d > 0 ? 'up' : 'down');
+      row.classList.remove('bump'); void row.offsetWidth; row.classList.add('bump');
+    };
+
+    const show = () => {
+      const n = r.nodes[node];
+      scene.innerHTML = `
+        <div class="dz-chapter">결정 ${step + 1} / ${total}</div>
+        <div class="dz-speaker"><div class="dz-face" style="background:${n.color || '#ffd23f'}">${n.who ? n.who[0] : '!'}</div><b>${n.who || '상황'}</b></div>
+        <p class="dz-text">${n.text}</p>`;
+      scene.classList.remove('enter'); void scene.offsetWidth; scene.classList.add('enter');
+      box.innerHTML = n.choices.map((c, i) => `
+        <button class="dz-card" data-i="${i}" style="--d:${i * 0.08}s"><span class="dz-key">${'ABC'[i]}</span><span class="dz-ct">${c.text}</span></button>`).join('');
+      box.querySelectorAll('.dz-card').forEach(b => b.onclick = () => choose(n, n.choices[Number(b.dataset.i)], b));
+      after.innerHTML = '';
+    };
+
+    const choose = (n, c, card) => {
+      box.querySelectorAll('.dz-card').forEach(b => { b.disabled = true; if (b !== card) b.classList.add('dim'); });
+      card.classList.add('picked', c.tag);
+      Object.entries(c.effects || {}).forEach(([id, d], k) => ctx.timeout(() => setMeter(id, d), 150 + k * 180));
+      c.tag === 'good' ? SFX.good() : c.tag === 'bad' ? SFX.bad() : SFX.tick();
+      stage.classList.remove('flash-good', 'flash-bad');
+      void stage.offsetWidth;
+      stage.classList.add(c.tag === 'good' ? 'flash-good' : c.tag === 'bad' ? 'flash-bad' : 'flash-mid');
+      path.push({ q: n.text, c: c.text, tag: c.tag, why: c.why });
+      const chips = Object.entries(c.effects || {}).map(([id, d]) => `<span class="${d > 0 ? 'up' : 'down'}">${r.meters.find(x => x.id === id).label} ${d > 0 ? '+' : ''}${d}</span>`).join('');
+      after.innerHTML = `
+        <div class="dz-result ${c.tag}">
+          <b>${{ good: '현명한 선택!', mid: '아쉬운 선택', bad: '위험한 선택!' }[c.tag]}</b>
+          <p>${c.result}</p><div class="dz-chips">${chips}</div><p class="dz-why">${c.why}</p>
+          <div class="actions"><button class="btn primary big" id="dz-next">${c.next ? '다음 장면' : '엔딩 보기'}</button></div>
+        </div>`;
+      after.querySelector('#dz-next').onclick = () => {
+        step++;
+        if (c.next) { node = c.next; show(); stage.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else end();
+      };
+    };
+
+    const end = () => {
+      const avg = Math.round(r.meters.reduce((a, x) => a + m[x.id], 0) / r.meters.length);
+      const e = r.endings.find(x => avg >= x.min) || r.endings[r.endings.length - 1];
+      const good = path.filter(p => p.tag === 'good').length;
+      e.rank === 'S' || e.rank === 'A' ? (SFX.win(), confetti()) : SFX.bad();
+      box.innerHTML = '';
+      after.innerHTML = '';
+      scene.innerHTML = `
+        <div class="dz-ending rank-${e.rank}">
+          <div class="dz-rank"><span>${e.rank}</span></div>
+          <div><small>엔딩</small><h3>${e.title}</h3><p>${e.text}</p><p class="dz-avg">게이지 평균 ${avg}점, 현명한 선택 ${good} / ${path.length}</p></div>
+        </div>`;
+      after.innerHTML = `<h4>나의 선택 돌아보기</h4><div class="explain-list">${path.map((p, i) => `
+        <div class="${p.tag === 'good' ? 'ok' : 'no'}"><b>결정 ${i + 1}: ${p.c}</b><p>${p.why}</p></div>`).join('')}</div>`;
+      ctx.done({ score: good, max: path.length, wrong: path.map((p, i) => p.tag === 'good' ? null : 'd' + (i + 1)).filter(Boolean) });
+    };
+    show();
+  },
+
   /* 문자 방어 아케이드 */
   arcade(r, el, ctx) {
     const msgs = shuffle(r.messages), limit = [0, 15, 11, 7][ctx.level], max = r.lives || 3;

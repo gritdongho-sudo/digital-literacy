@@ -393,3 +393,226 @@ const BOARD_CARDS = [
   { q: '주소의 진짜 주인은 첫 "/" 바로 앞 부분이다.', a: true },
   { q: '"폰이 고장 나서 새 번호"라는 친구 문자는 그 번호로 물어보면 확인된다.', a: false },
 ];
+
+const SCENARIOS = {
+  news: {
+    type: 'decision', title: '결정의 순간: 단톡방 소문 대작전', intro: '이번엔 정답 맞히기가 아니라 내가 결정하는 이야기예요. 선택에 따라 게이지와 다음 장면이 바뀌고, 엔딩도 달라져요!',
+    palette: { deep: '#2a3fae', shallow: '#5f86ff' },
+    meters: [{ id: 'trust', label: '정보 신뢰도', start: 50, color: '#3d6bff' }, { id: 'friends', label: '우정', start: 50, color: '#ff7aa8' }, { id: 'calm', label: '우리 반 평온', start: 50, color: '#18b87a' }],
+    start: 'n1',
+    nodes: {
+      n1: {
+        who: '민서', color: '#ff9ec4', text: '반 단톡방에 민서가 올렸어요. "내일 수학 시험 취소래!! 교무실 앞에서 들었음 ㅋㅋ" 친구들이 환호하고 있어요.',
+        choices: [
+          { text: '신난다! 다른 반 친구들에게도 바로 알려 준다', tag: 'bad', effects: { trust: -20, friends: 5, calm: -20 }, result: '소문이 순식간에 학년 전체로 퍼졌어요.', why: '확인되지 않은 소식을 퍼뜨리면 나도 가짜뉴스 전달자가 돼요.', next: 'n2a' },
+          { text: '"혹시 어디서 들은 거야? 알림앱엔 없던데" 물어본다', tag: 'good', effects: { trust: 15, friends: -5, calm: 5 }, result: '친구들이 잠깐 멈칫했어요. 확인해 보자는 분위기가 생겼어요.', why: '출처를 묻는 질문 하나가 소문을 멈추는 첫걸음이에요.', next: 'n2b' },
+          { text: '조용히 학교 알림앱과 선생님 공지를 확인한다', tag: 'good', effects: { trust: 10, calm: 5 }, result: '알림앱에는 "내일 시험 정상 진행" 공지가 있었어요.', why: '공식 통로로 직접 확인하는 습관이 가장 확실해요.', next: 'n2b' },
+        ],
+      },
+      n2a: {
+        who: '반 친구들', color: '#ffb36b', text: '저녁에 학교 알림앱에 "시험 정상 진행" 공지가 떴어요. 친구들이 "너 때문에 공부 안 했잖아!"라고 해요.',
+        choices: [
+          { text: '공지를 공유하며 "확인 안 하고 퍼뜨려서 미안해"라고 사과한다', tag: 'good', effects: { trust: 20, friends: 10, calm: 15 }, result: '친구들이 공지를 보고 급히 공부를 시작했어요. 사과도 받아 줬어요.', why: '실수를 빨리 바로잡는 정정은 가짜뉴스 피해를 줄여요.', next: 'n3' },
+          { text: '"처음 말한 건 민서야!"라며 탓한다', tag: 'bad', effects: { friends: -20, calm: -10 }, result: '민서와 사이가 어색해졌고 단톡방 분위기도 험악해졌어요.', why: '책임 떠넘기기는 갈등만 키워요. 내가 전달한 부분부터 바로잡아요.', next: 'n3' },
+          { text: '아무 말 없이 단톡방을 나간다', tag: 'bad', effects: { trust: -10, calm: -5 }, result: '잘못된 정보는 그대로 남았어요.', why: '정정하지 않으면 잘못된 정보가 계속 퍼져요.', next: 'n3' },
+        ],
+      },
+      n2b: {
+        who: '민서', color: '#ff9ec4', text: '민서가 서운해해요. "나도 들은 거야 ㅋㅋ 분위기 깨지 마~"',
+        choices: [
+          { text: '"확인해 보니 정상 진행이래! 혹시 몰라서 공유해" 하고 부드럽게 공지를 올린다', tag: 'good', effects: { trust: 15, friends: 10, calm: 15 }, result: '민서도 "앗 그렇구나, 고마워!" 하며 웃었어요.', why: '사실을 알리되 사람을 비난하지 않으면 관계도 지킬 수 있어요.', next: 'n3' },
+          { text: '"가짜뉴스 퍼뜨리지 마!"라고 단톡방에서 공개적으로 지적한다', tag: 'mid', effects: { trust: 5, friends: -20, calm: -10 }, result: '사실은 바로잡혔지만 민서가 크게 속상해했어요.', why: '사실 확인은 좋았지만, 공개 비난은 상처를 줘요. 말하는 방법도 중요해요.', next: 'n3' },
+          { text: '분위기 깨기 싫어서 그냥 넘어간다', tag: 'bad', effects: { trust: -5, calm: -10 }, result: '다음 날 시험을 망친 친구가 여럿 생겼어요.', why: '알면서 침묵하면 다른 친구들이 피해를 볼 수 있어요.', next: 'n3' },
+        ],
+      },
+      n3: {
+        who: '영상 알림', color: '#ff6b6b', text: '다음 날, "우리 학교 급식에서 벌레 발견!!" 영상이 화제예요. 썸네일은 자극적이고, 올린 채널은 우리 학교와 관계없는 곳이에요.',
+        choices: [
+          { text: '공유하기 전에 날짜, 장소, 올린 사람을 확인한다', tag: 'good', effects: { trust: 15, calm: 10 }, result: '영상 설명란에 "3년 전, 다른 지역"이라는 댓글이 보였어요.', why: '"출-날-근-감" 중 출처와 날짜 확인이 핵심이었어요.', next: 'n4' },
+          { text: '"ㄹㅇ?" 하며 단톡방에 바로 공유한다', tag: 'bad', effects: { trust: -15, calm: -15 }, result: '반 전체가 급식을 거부하자는 이야기까지 나왔어요.', why: '자극적인 썸네일일수록 공유 전에 멈춰야 해요.', next: 'n4' },
+          { text: '영상에 학교 욕 댓글을 단다', tag: 'bad', effects: { friends: -10, calm: -10 }, result: '확인되지 않은 일로 급식실 선생님들이 상처를 받았어요.', why: '확인 안 된 정보로 남을 비난하면 엉뚱한 사람이 피해를 봐요.', next: 'n4' },
+        ],
+      },
+      n4: {
+        who: '반 친구들', color: '#ffb36b', text: '확인해 보니 다른 지역의 3년 전 영상이었어요. 그런데 이미 반 친구들 사이에 퍼지고 있어요.',
+        choices: [
+          { text: '원래 출처와 함께 "다른 학교 예전 영상이야"라고 정리해 공유하고, 영상을 신고한다', tag: 'good', effects: { trust: 20, calm: 20, friends: 5 }, result: '친구들이 "덕분에 알았다!"며 고마워했어요.', why: '근거와 함께 차분하게 정정하고 신고하면 확산을 막을 수 있어요.' },
+          { text: '내 일 아니니 그냥 둔다', tag: 'bad', effects: { calm: -10 }, result: '소문은 옆 학교까지 번졌어요.', why: '바로잡을 수 있을 때 행동하는 것도 디지털 시민의 역할이에요.' },
+          { text: '영상 올린 사람에게 욕 댓글을 단다', tag: 'mid', effects: { calm: -10, friends: -5 }, result: '댓글 싸움만 커지고 정정은 되지 않았어요.', why: '화내기보다 신고와 정확한 정보 공유가 효과적이에요.' },
+        ],
+      },
+    },
+    endings: [
+      { min: 75, rank: 'S', title: '팩트체크 리더', text: '소문을 멈추고, 친구 관계도 지키고, 반 분위기까지 살렸어요. 우리 반에 꼭 필요한 정보 지킴이!' },
+      { min: 58, rank: 'A', title: '든든한 확인러', text: '대부분의 순간에 확인을 먼저 했어요. 말하는 방법까지 다듬으면 완벽해요.' },
+      { min: 40, rank: 'B', title: '아슬아슬 정보 생활', text: '확인한 순간도 있었지만 소문에 휩쓸린 순간도 있었어요. 공유 전에 한 번 더 멈춰 봐요.' },
+      { min: 0, rank: 'C', title: '소문 확성기', text: '소문이 내 손을 거쳐 크게 퍼졌어요. 다시 도전해서 다른 엔딩을 찾아보세요!' },
+    ],
+  },
+
+  footprint: {
+    type: 'decision', title: '결정의 순간: 첫 SNS 계정 만들기', intro: '드디어 SNS를 시작해요! 재미와 친구 관계, 개인정보 안전 사이에서 균형을 잡아 보세요. 선택마다 게이지가 바뀌어요.',
+    palette: { deep: '#0f7d58', shallow: '#4fd6a2' },
+    meters: [{ id: 'privacy', label: '개인정보 안전', start: 50, color: '#18b87a' }, { id: 'friends', label: '우정', start: 50, color: '#ff7aa8' }, { id: 'fun', label: '즐거움', start: 50, color: '#ffb800' }],
+    start: 'n1',
+    nodes: {
+      n1: {
+        who: '가입 화면', color: '#8be0bd', text: '새 SNS 가입 완료! 프로필을 설정할 차례예요. 어떻게 할까요?',
+        choices: [
+          { text: '실명, 학교, 얼굴 사진으로 전체 공개 프로필', tag: 'bad', effects: { privacy: -25, fun: 10 }, result: '모르는 사람들의 팔로우 요청이 쏟아지기 시작했어요.', why: '실명, 학교, 얼굴이 함께 공개되면 누구나 나를 찾아올 수 있어요.', next: 'n2' },
+          { text: '별명과 캐릭터 사진, 비공개 계정', tag: 'good', effects: { privacy: 20, fun: 5 }, result: '아는 친구들만 받아서 편하게 시작했어요.', why: '별명, 캐릭터 사진, 비공개 설정은 나를 지키는 기본기예요.', next: 'n2' },
+          { text: '별명이지만 공개 계정에 학교 이름 태그', tag: 'mid', effects: { privacy: -10, fun: 5 }, result: '같은 학교 사람들이 쉽게 찾아왔어요. 모르는 사람도 섞여 있어요.', why: '별명이어도 학교 정보가 붙으면 나를 좁혀 찾을 수 있어요.', next: 'n2' },
+        ],
+      },
+      n2: {
+        who: '축제 사진', color: '#ffd23f', text: '학교 축제에서 친구들과 찍은 사진이 100장! 친구들 얼굴이 함께 나와요.',
+        choices: [
+          { text: '친구들에게 보여 주고 동의한 사진만 올린다', tag: 'good', effects: { privacy: 10, friends: 15, fun: 5 }, result: '친구들이 "물어봐 줘서 고마워!"라며 좋아요를 눌렀어요.', why: '다른 사람의 얼굴도 그 사람의 개인정보예요. 동의가 먼저!', next: 'n3' },
+          { text: '잘 나온 사진을 전부 올리고 친구들을 태그한다', tag: 'bad', effects: { privacy: -10, friends: -15, fun: 10 }, result: '한 친구가 "그 사진 내리면 안 돼?"라며 속상해했어요.', why: '나에게 잘 나온 사진이 친구에게는 싫은 사진일 수 있어요.', next: 'n3' },
+          { text: '내 얼굴만 나온 사진만 고른다', tag: 'good', effects: { privacy: 5, fun: -5 }, result: '안전하지만 조금 심심한 게시물이 됐어요.', why: '다른 사람이 없는 사진을 고르는 것도 좋은 방법이에요.', next: 'n3' },
+        ],
+      },
+      n3: {
+        who: '낯선 계정', color: '#ff6b6b', text: 'DM이 왔어요. "안녕! 같은 학교 선배야. 맞팔하고 번호도 알려 줄래? 단톡방 초대해 줄게 ㅎㅎ"',
+        choices: [
+          { text: '선배라니까 번호를 알려 준다', tag: 'bad', effects: { privacy: -25 }, result: '그 계정에서 이상한 메시지가 계속 오기 시작했어요.', why: '온라인에서 만난 사람의 신분은 확인하기 어려워요. 연락처는 주지 않아요.', next: 'n3x' },
+          { text: '답장하지 않고 차단, 신고한다', tag: 'good', effects: { privacy: 15 }, result: '더 이상 연락이 오지 않았어요.', why: '모르는 사람의 개인정보 요구는 차단과 신고로 끊어요.', next: 'n4' },
+          { text: '친구에게 그 선배를 아는지 물어보고, 번호는 주지 않는다', tag: 'good', effects: { privacy: 10, friends: 5 }, result: '아무도 그 선배를 몰랐어요. 가짜 계정이었어요!', why: '확인할 방법을 찾고, 확인 전에는 정보를 주지 않는 게 현명해요.', next: 'n4' },
+        ],
+      },
+      n3x: {
+        who: '낯선 계정', color: '#ff6b6b', text: '"우리 친해졌으니까 사진 하나만 보내 줘~ 안 보내면 단톡방에 네 번호 뿌린다?" 협박 메시지가 왔어요.',
+        choices: [
+          { text: '대화를 캡처하고 보호자, 선생님께 알린 뒤 차단, 신고한다', tag: 'good', effects: { privacy: 25, friends: 5 }, result: '어른들의 도움으로 신고했고, 계정은 정지됐어요.', why: '협박은 혼자 해결하지 말고 증거를 남겨 어른에게 알리고 신고해요(117 학교폭력 신고 상담).' , next: 'n4' },
+          { text: '무서워서 시키는 대로 하고 혼자 해결하려 한다', tag: 'bad', effects: { privacy: -20, fun: -15 }, result: '요구가 점점 커졌어요. 결국 선생님께 털어놓았어요.', why: '요구를 들어주면 협박이 더 커져요. 빨리 알리는 게 나를 지키는 길이에요.', next: 'n4' },
+          { text: '계정을 지우고 아무에게도 말하지 않는다', tag: 'mid', effects: { fun: -15 }, result: '연락은 끊겼지만 마음이 계속 불안했어요.', why: '계정 삭제만으로는 증거와 도움을 잃어요. 어른과 함께 신고해요.', next: 'n4' },
+        ],
+      },
+      n4: {
+        who: '친구 하준', color: '#7fc8ff', text: '하준이가 말해요. "실시간 위치 공유 켜자! 서로 어디 있는지 보면 재밌잖아!"',
+        choices: [
+          { text: '아주 친한 친구 몇 명에게만, 필요할 때만 잠깐 켠다', tag: 'good', effects: { privacy: 5, friends: 10, fun: 5 }, result: '약속 장소에서 만날 때만 켜고 바로 껐어요.', why: '꼭 필요할 때, 믿을 수 있는 사람에게만, 잠깐! 이 원칙이면 위험이 줄어요.' },
+          { text: '전체 친구에게 항상 켜 둔다', tag: 'bad', effects: { privacy: -25, fun: 10 }, result: '잘 모르는 친구의 친구까지 내 위치를 볼 수 있게 됐어요.', why: '항상 켜진 위치 공유는 내 생활 패턴을 그대로 보여 줘요.' },
+          { text: '이유를 설명하고 정중하게 거절한다', tag: 'good', effects: { privacy: 10, friends: -5 }, result: '하준이도 "그렇네, 나도 꺼야겠다"며 고개를 끄덕였어요.', why: '내 기준을 친절하게 설명하면 친구도 함께 안전해져요.' },
+        ],
+      },
+    },
+    endings: [
+      { min: 70, rank: 'S', title: '프라이버시 고수', text: '재미도, 우정도, 안전도 모두 챙긴 균형의 달인이에요!' },
+      { min: 55, rank: 'A', title: '똑똑한 SNS러', text: '중요한 순간마다 나를 지켰어요. 조금만 더 신경 쓰면 완벽해요.' },
+      { min: 38, rank: 'B', title: '반쯤 열린 문', text: '재미를 좇다 개인정보가 새어 나간 순간이 있었어요. 설정을 다시 점검해 봐요.' },
+      { min: 0, rank: 'C', title: '활짝 열린 다이어리', text: '내 정보가 너무 많이 공개됐어요. 다시 도전해서 다른 선택을 해 보세요!' },
+    ],
+  },
+
+  phishing: {
+    type: 'decision', title: '결정의 순간: 우리 가족 사기 방어전', intro: '가족에게 수상한 연락이 연달아 와요. 내 선택으로 우리 가족의 돈과 계정을 지켜 내세요!',
+    palette: { deep: '#b24a12', shallow: '#ff9a52' },
+    meters: [{ id: 'money', label: '가족 자산', start: 60, color: '#ffb800' }, { id: 'security', label: '계정 보안', start: 50, color: '#3d6bff' }, { id: 'calm', label: '침착함', start: 50, color: '#18b87a' }],
+    start: 'n1',
+    nodes: {
+      n1: {
+        who: '엄마', color: '#ffb3c7', text: '엄마가 휴대폰을 보여 줘요. "택배 주소가 틀렸다는데, 이 링크 눌러서 고치래. 네가 좀 해 줄래?"',
+        choices: [
+          { text: '"잠깐만요! 택배 앱에서 직접 확인해 볼게요"', tag: 'good', effects: { security: 15, calm: 10 }, result: '택배 앱에는 아무 문제가 없었어요. 스미싱 문자였어요!', why: '링크 대신 공식 앱으로 직접 확인하는 것이 정답이에요.', next: 'n2' },
+          { text: '엄마 대신 링크를 눌러 드린다', tag: 'bad', effects: { security: -25, calm: -10 }, result: '이상한 앱 설치 화면이 뜨더니 순식간에 설치됐어요!', why: '문자 속 링크는 악성 앱 설치로 이어질 수 있어요.', next: 'n1x' },
+          { text: '"그냥 무시하세요" 하고 넘어간다', tag: 'mid', effects: { security: 5, calm: -5 }, result: '이번엔 넘어갔지만 엄마는 왜 위험한지 몰라 불안해했어요.', why: '무시도 좋지만, 왜 위험한지 설명해 드리면 다음에도 지킬 수 있어요.', next: 'n2' },
+        ],
+      },
+      n1x: {
+        who: '휴대폰 화면', color: '#ff6b6b', text: '모르는 앱이 설치됐어요. 엄마 휴대폰에는 은행 앱도 있어요. 어떻게 할까요?',
+        choices: [
+          { text: '비행기 모드를 켜고, 앱을 삭제하고, 은행에 연락하고, 118에 상담한다', tag: 'good', effects: { security: 20, money: 15, calm: 15 }, result: '빠른 대처로 피해 없이 막아 냈어요!', why: '인터넷 차단, 앱 삭제, 금융기관 연락, 신고 상담. 빠를수록 피해가 줄어요.', next: 'n2' },
+          { text: '일단 두고 보자', tag: 'bad', effects: { money: -25, security: -15 }, result: '다음 날, 모르는 결제 문자가 왔어요.', why: '악성 앱은 그대로 두면 정보를 계속 빼내요.', next: 'n2' },
+          { text: '앱을 열어서 무슨 앱인지 확인한다', tag: 'bad', effects: { security: -20 }, result: '앱이 연락처 접근 권한을 요청했어요. 더 위험해졌어요.', why: '악성 앱을 실행하면 권한을 더 빼앗길 수 있어요.', next: 'n2' },
+        ],
+      },
+      n2: {
+        who: '할머니', color: '#d0b3ff', text: '할머니께 문자가 왔대요. "엄마, 나 폰 고장 나서 이 번호로 연락해. 급하게 상품권 50만 원어치 사서 번호 보내 줘."',
+        choices: [
+          { text: '아빠의 원래 번호로 직접 전화해 확인한다', tag: 'good', effects: { money: 15, calm: 10 }, result: '아빠 휴대폰은 멀쩡했어요. 가족 사칭 사기였어요!', why: '돈을 요청하는 연락은 반드시 원래 번호로 직접 통화해 확인해요.', next: 'n3' },
+          { text: '할머니께 "급하다니 빨리 보내 드려요"라고 한다', tag: 'bad', effects: { money: -25, calm: -10 }, result: '상품권 번호를 보내자마자 연락이 끊겼어요.', why: '상품권 번호는 현금과 같아요. 보내면 되찾기 어려워요.', next: 'n3' },
+          { text: '그 번호로 "진짜 아빠 맞아요?"라고 물어본다', tag: 'mid', effects: { money: -5 }, result: '"응 맞아 빨리!"라는 답이 왔어요. 확인이 안 됐어요.', why: '사기범의 번호로 묻는 건 확인이 아니에요. 원래 번호를 써요.', next: 'n3' },
+        ],
+      },
+      n3: {
+        who: '전화', color: '#9ad1ff', text: '은행 직원이라는 사람이 전화했어요. "고객님 계좌가 범죄에 연루됐습니다. 보안을 위해 OTP 번호를 불러 주세요." 엄마가 당황했어요.',
+        choices: [
+          { text: '전화를 끊고 은행 공식 번호로 직접 다시 전화한다', tag: 'good', effects: { security: 15, money: 10, calm: 10 }, result: '은행은 그런 전화를 한 적이 없다고 했어요.', why: '은행, 수사기관은 전화로 비밀번호나 OTP를 묻지 않아요.', next: 'n4' },
+          { text: '친절하고 급해 보이니 번호를 알려 준다', tag: 'bad', effects: { money: -30, security: -15 }, result: '계좌에서 돈이 빠져나갔어요. 바로 은행에 지급 정지를 요청했어요.', why: '"범죄 연루", "보안"으로 겁을 주는 건 보이스피싱의 대표 수법이에요.', next: 'n4' },
+          { text: '이름과 생년월일 정도만 알려 준다', tag: 'mid', effects: { money: -5, security: -10 }, result: '사기범이 그 정보로 다른 곳에 접속을 시도했어요.', why: '작은 정보도 모이면 사기에 쓰여요. 전화로는 어떤 정보도 주지 않아요.', next: 'n4' },
+        ],
+      },
+      n4: {
+        who: '가족 단톡방', color: '#ffd23f', text: '하루에 세 번이나 사기 연락을 받았어요. 가족회의를 열자고 할까요?',
+        choices: [
+          { text: '"링크는 가족에게 먼저 묻기, 돈 요청은 직접 통화로 확인" 규칙을 만들어 공유한다', tag: 'good', effects: { calm: 15, security: 10, money: 10 }, result: '가족 모두가 규칙을 휴대폰 메모에 저장했어요.', why: '가족이 함께 정한 규칙은 사기를 막는 가장 튼튼한 방패예요.' },
+          { text: '귀찮으니 그냥 넘어간다', tag: 'bad', effects: { calm: -5, security: -5 }, result: '다음 주, 할머니께 또 비슷한 문자가 왔어요.', why: '사기는 반복돼요. 미리 대비해야 해요.' },
+          { text: '부모님 휴대폰 문자를 모두 차단해 버린다', tag: 'mid', effects: { calm: -10 }, result: '중요한 학교 알림 문자까지 못 받게 됐어요.', why: '무조건 차단보다 확인하는 습관이 더 오래가는 방법이에요.' },
+        ],
+      },
+    },
+    endings: [
+      { min: 72, rank: 'S', title: '우리 집 보안 대장', text: '모든 사기를 침착하게 막아 냈어요. 가족 모두가 든든해해요!' },
+      { min: 55, rank: 'A', title: '믿음직한 지킴이', text: '큰 피해 없이 가족을 지켰어요. 확인 습관이 빛났어요.' },
+      { min: 38, rank: 'B', title: '아찔한 하루', text: '위험한 순간이 몇 번 있었어요. "직접 확인" 원칙을 기억해요.' },
+      { min: 0, rank: 'C', title: '사기꾼의 표적', text: '피해가 컸어요. 다시 도전해서 가족을 지켜 보세요!' },
+    ],
+  },
+
+  ai: {
+    type: 'decision', title: '결정의 순간: 마감 전날 밤의 AI', intro: '내일 아침 마감인 보고서! AI를 어떻게 쓸지에 따라 실력, 정직, 완성도가 바뀌어요.',
+    palette: { deep: '#4b2a9e', shallow: '#a77bff' },
+    meters: [{ id: 'learn', label: '내 실력', start: 50, color: '#9b5cff' }, { id: 'honest', label: '정직', start: 50, color: '#18b87a' }, { id: 'quality', label: '보고서 완성도', start: 50, color: '#ffb800' }],
+    start: 'n1',
+    nodes: {
+      n1: {
+        who: 'AI 챗봇', color: '#c9b3ff', text: '밤 11시. AI에게 부탁했더니 3초 만에 완벽해 보이는 보고서를 써 줬어요.',
+        choices: [
+          { text: '그대로 복사해서 제출한다', tag: 'bad', effects: { quality: 10, honest: -25, learn: -20 }, result: '빨리 끝났지만, 무슨 내용인지 설명할 자신이 없어요.', why: '내가 이해하지 못한 글은 내 과제가 아니에요.', next: 'n2' },
+          { text: '개요와 아이디어만 참고하고 내 말로 다시 쓴다', tag: 'good', effects: { learn: 15, honest: 10, quality: 5 }, result: '시간은 걸렸지만 내용이 머리에 쏙 들어왔어요.', why: 'AI는 생각을 돕는 도구로 쓰고, 글은 내가 써요.', next: 'n2' },
+          { text: '먼저 선생님의 AI 사용 규칙을 확인한다', tag: 'good', effects: { honest: 15, learn: 5 }, result: '"아이디어 참고는 가능, 사용 사실은 표시" 규칙이 있었어요.', why: '과제마다 AI 사용 규칙이 다를 수 있어요. 확인이 먼저!', next: 'n2' },
+        ],
+      },
+      n2: {
+        who: 'AI 챗봇', color: '#c9b3ff', text: 'AI 답에 "청소년의 87%가 하루 5시간 이상 스마트폰을 쓴다(한국청소년비밀연구소, 2024)"라는 문장이 있어요.',
+        choices: [
+          { text: '그 연구소와 자료를 직접 검색해서 확인한다', tag: 'good', effects: { learn: 15, quality: 10 }, result: '그런 연구소는 없었어요! 공공 통계에서 진짜 자료를 찾았어요.', why: 'AI는 그럴듯한 출처를 지어낼 수 있어요. 직접 확인이 필수예요.', next: 'n3' },
+          { text: '그럴듯하니 그대로 인용한다', tag: 'bad', effects: { quality: -20, honest: -5 }, result: '보고서에 존재하지 않는 출처가 들어갔어요.', why: '확인 안 된 출처는 보고서 전체의 신뢰를 무너뜨려요.', next: 'n2x' },
+          { text: '숫자만 빼고 문장은 쓴다', tag: 'mid', effects: { quality: -5 }, result: '근거 없는 주장만 남았어요.', why: '숫자를 빼도 근거 없는 주장은 그대로예요. 진짜 자료를 찾아요.', next: 'n3' },
+        ],
+      },
+      n2x: {
+        who: '발표 시간', color: '#ffb36b', text: '발표 중 친구가 손을 들어요. "그 연구소, 검색해도 안 나오던데요?"',
+        choices: [
+          { text: '확인하지 못했다고 솔직히 인정하고, 고쳐 오겠다고 한다', tag: 'good', effects: { honest: 20, learn: 10 }, result: '선생님이 "솔직하게 말해 줘서 좋다"고 하셨어요.', why: '실수를 인정하고 바로잡는 것이 정직이에요.', next: 'n3' },
+          { text: '대충 둘러댄다', tag: 'bad', effects: { honest: -20 }, result: '분위기가 어색해졌고 신뢰를 잃었어요.', why: '둘러대면 문제가 더 커져요.', next: 'n3' },
+          { text: '"AI가 그랬어요"라고 AI 탓을 한다', tag: 'mid', effects: { honest: -5 }, result: '"확인은 누구 책임일까?"라는 질문이 돌아왔어요.', why: 'AI를 썼더라도 확인과 책임은 나에게 있어요.', next: 'n3' },
+        ],
+      },
+      n3: {
+        who: '모둠원 지우', color: '#7fc8ff', text: '지우가 말해요. "발표 자료에 아이돌 사진 아무거나 넣자. 검색하면 다 나와!"',
+        choices: [
+          { text: '공공누리, CC 이미지나 직접 그린 그림을 쓰자고 제안한다', tag: 'good', effects: { quality: 10, honest: 10 }, result: '출처까지 표시한 깔끔한 자료가 완성됐어요.', why: '이용 조건을 지킨 자료와 출처 표기는 저작권을 지키는 기본이에요.', next: 'n4' },
+          { text: '그냥 검색한 사진을 넣는다', tag: 'bad', effects: { honest: -15 }, result: '발표 후 저작권 문제를 지적받았어요.', why: '검색된다고 자유롭게 쓸 수 있는 건 아니에요.', next: 'n4' },
+          { text: 'AI로 아이돌 얼굴을 합성한 재미있는 이미지를 만든다', tag: 'bad', effects: { honest: -25, quality: -5 }, result: '실제 사람 얼굴 합성은 큰 문제가 될 수 있다며 수정 요청을 받았어요.', why: '실존 인물 얼굴 합성은 초상권 침해와 피해로 이어질 수 있어요.', next: 'n4' },
+        ],
+      },
+      n4: {
+        who: '보고서 마지막 장', color: '#ffd23f', text: '보고서를 마무리할 시간! 마지막에 무엇을 적을까요?',
+        choices: [
+          { text: '"AI 활용: 개요 구상에 사용, 내용은 직접 확인하고 작성" 이라고 밝힌다', tag: 'good', effects: { honest: 20, quality: 5 }, result: '선생님이 "AI를 바르게 쓴 좋은 예"라고 칭찬하셨어요.', why: 'AI를 어디에 어떻게 썼는지 밝히는 것이 정직한 사용이에요.' },
+          { text: '아무것도 적지 않는다', tag: 'bad', effects: { honest: -10 }, result: '나중에 AI 사용 여부를 물어서 곤란했어요.', why: 'AI 사용 사실을 숨기면 정직성이 의심받아요.' },
+          { text: '"AI가 다 했어요"라고만 적는다', tag: 'mid', effects: { honest: 5, learn: -10 }, result: '솔직했지만 내 노력이 보이지 않았어요.', why: '어디까지 AI, 어디부터 내 생각인지 구체적으로 밝혀요.' },
+        ],
+      },
+    },
+    endings: [
+      { min: 70, rank: 'S', title: 'AI 마스터', text: 'AI를 똑똑하게 쓰면서 실력도, 정직도 지켰어요. 진정한 AI 검수관!' },
+      { min: 55, rank: 'A', title: '현명한 AI 사용자', text: '대부분 바르게 사용했어요. 확인 습관만 더하면 완벽해요.' },
+      { min: 38, rank: 'B', title: 'AI에 기대는 중', text: 'AI에 기댄 순간이 많았어요. 내 생각과 확인을 더해 봐요.' },
+      { min: 0, rank: 'C', title: '복붙 마스터', text: 'AI가 대신 다 해 버렸어요. 다시 도전해서 다른 엔딩을 찾아보세요!' },
+    ],
+  },
+};
+MISSIONS.forEach(m => { if (SCENARIOS[m.id]) m.rounds.push(SCENARIOS[m.id]); });

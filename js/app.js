@@ -16,6 +16,36 @@ function load() { try { return JSON.parse(localStorage.getItem(STORE_KEY)); } ca
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 저장소 사용 불가 환경 */ } }
 
 function studentKey(s) { return [s.school, s.grade, s.cls, s.num, s.name].map(v => String(v).trim()).join('|'); }
+const XP_PER_LV = 150;
+const lvOf = xp => Math.floor((xp || 0) / XP_PER_LV) + 1;
+const GENRE = { swipe: '판단', conveyor: '타이밍', rhythm: '타이밍', hunt: '찾기', imagesearch: '수사', axislab: '실험', bins: '퍼즐', password: '실험', settings: '설정', arcade: '아케이드', story: '채팅', url: '퍼즐', order: '퍼즐', decision: '결정' };
+function addXp(n) {
+  const before = lvOf(state.xp);
+  state.xp = (state.xp || 0) + n;
+  save();
+  header();
+  if (lvOf(state.xp) > before) levelUp(lvOf(state.xp));
+}
+function levelUp(lv) {
+  const o = document.createElement('div');
+  o.className = 'levelup';
+  o.innerHTML = `<div class="lu-card">${ART.mascot(80)}<b>레벨 업!</b><span>Lv.${lv}</span></div>`;
+  document.body.appendChild(o);
+  SFX.win(); confetti(120);
+  o.onclick = () => o.remove();
+  setTimeout(() => o.remove(), 2200);
+}
+function splash(r, idx, total, color) {
+  const o = document.createElement('div');
+  o.className = 'splash';
+  o.style.setProperty('--c', color);
+  o.innerHTML = `<div class="sp-band"><span class="sp-tag">ROUND ${idx} / ${total}</span><b>${r.title}</b><em>${GENRE[r.type] || '게임'}</em></div>`;
+  document.body.appendChild(o);
+  SFX.tick();
+  const close = () => { o.classList.add('out'); setTimeout(() => o.remove(), 300); };
+  o.onclick = close;
+  setTimeout(close, 1500);
+}
 const allDone = () => MISSIONS.every(m => state.results[m.id]);
 
 async function api(action, data) {
@@ -41,6 +71,9 @@ function header() {
   document.getElementById('who').innerHTML = s
     ? `${esc(s.name)} <span>${esc(s.school)} ${esc(s.grade)}학년 ${esc(s.cls)}반 | ${LEVELS[s.level]}</span>`
     : '';
+  const xp = state.xp || 0, pill = document.getElementById('xp');
+  pill.hidden = !s;
+  pill.innerHTML = `<b>Lv.${lvOf(xp)}</b><div class="xp-bar"><div style="width:${(xp % XP_PER_LV) / XP_PER_LV * 100}%"></div></div>`;
 }
 
 function show(html, opts = {}) {
@@ -338,17 +371,20 @@ function renderRound() {
       <div id="round-res"></div>
     </section>`);
   bindBack();
+  splash(r, run.ri + 1, m.rounds.length, m.color);
   const game = document.getElementById('game');
   run.ctx = makeCtx((res, outro) => {
     run.ctx.clearTimers();
     run.results.push({ ...res, round: run.ri });
     const st = res.score / res.max >= 0.9 ? 3 : res.score / res.max >= 0.6 ? 2 : 1;
-    st === 3 ? SFX.win() : null;
+    const gain = Math.round((res.score / res.max) * 50) + (st === 3 ? 20 : 0);
+    st === 3 ? SFX.win() : SFX.good();
     document.getElementById('round-res').innerHTML = `
       <div class="round-result">
         ${outro ? `<div class="guide small">${ART.mascot(40)}<div class="speech">${outro}</div></div>` : ''}
-        <div class="rr-row">${starHtml(st)}<b>${res.score} / ${res.max}</b><button class="btn primary big" id="nextRound">${last ? '생각 정리하러 가기' : `ROUND ${run.ri + 2}로`}</button></div>
+        <div class="rr-row"><span class="stars pop">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}" style="animation-delay:${k * 0.18}s"></i>`).join('')}</span><b>${res.score} / ${res.max}</b><span class="xp-gain">+${gain} XP</span><button class="btn primary big" id="nextRound">${last ? '생각 정리하러 가기' : `ROUND ${run.ri + 2}로`}</button></div>
       </div>`;
+    setTimeout(() => addXp(gain), 700);
     document.getElementById('nextRound').onclick = () => { run.ri++; last ? renderReflect() : renderRound(); };
     document.getElementById('round-res').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
