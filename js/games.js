@@ -125,6 +125,7 @@ const GAMES = {
       const at = i;
       ctx.timeout(() => { if (i !== at) return; stack.innerHTML = `<div class="swipe-done ${ok ? 'ok' : 'no'}"><b>${ok ? '정답!' : '아쉬워요!'}</b><span>아래 해설을 읽고 "다음 카드"를 누르세요</span></div>`; }, 300);
       if (ok) { score++; combo++; SFX.good(); } else { combo = 0; wrong.push(c.id); SFX.bad(); }
+      ctx.progress((i + 1) / cards.length);
       el.querySelector('#sw-s').textContent = score;
       el.querySelector('#sw-combo').textContent = combo >= 2 ? `${combo} 콤보!` : '';
       fb.innerHTML = `<div class="feedback ${ok ? 'ok' : 'no'}"><b>${choice === 'timeout' ? '시간 초과!' : ok ? '정답!' : '아쉬워요!'}</b> 이 카드는 <b>${c.answer === 'trust' ? '믿을 만해요' : '의심해야 해요'}</b>.<p>${c.explain}</p>
@@ -191,6 +192,7 @@ const GAMES = {
         found.add(id); mark(s, 'found'); SFX.good();
         note(id, r.targets[id], 'found');
         el.querySelector('#h-n').textContent = found.size;
+        ctx.progress(found.size / ids.length);
         toast(el, `단서 발견! (${found.size}/${ids.length})`, 'ok');
         if (found.size === ids.length) finish();
       } else if (r.decoys && r.decoys[id]) {
@@ -289,6 +291,7 @@ const GAMES = {
       else { pool.appendChild(chip); delete place[chip.dataset.id]; }
       chip.classList.remove('sel'); sel = null; SFX.tick();
       check.disabled = Object.keys(place).length !== r.items.length;
+      ctx.progress(Object.keys(place).length / r.items.length * .9);
       el.querySelectorAll('.bin').forEach(b => b.classList.remove('hot'));
     };
     el.querySelectorAll('.chip').forEach(c => {
@@ -468,6 +471,7 @@ const GAMES = {
       cards[i].classList.add(outcome);
       el.querySelector('#cv-s').textContent = score;
       el.querySelector('#cv-n').textContent = Object.keys(res).length;
+      ctx.progress(Object.keys(res).length / items.length);
       if (outcome === 'miss') { msg('가짜를 놓쳤어요!', 'bad'); SFX.bad(); }
       if (outcome === 'pass') { msg('진짜 뉴스 통과', 'good'); }
     };
@@ -548,6 +552,7 @@ const GAMES = {
       pop({ perfect: '완벽!', good: '좋아!', wrong: '반대예요!', miss: '놓침' }[kind], ok ? 'good' : 'bad');
       el.querySelector('#rh-s').textContent = score;
       el.querySelector('#rh-n').textContent = Object.keys(res).length;
+      ctx.progress(Object.keys(res).length / notes.length);
       el.querySelector('#rh-c').textContent = combo >= 3 ? `${combo} 콤보!` : '';
     };
     const frame = () => {
@@ -657,6 +662,7 @@ const GAMES = {
       void stage.offsetWidth;
       stage.classList.add(c.tag === 'good' ? 'flash-good' : c.tag === 'bad' ? 'flash-bad' : 'flash-mid');
       path.push({ q: n.text, c: c.text, tag: c.tag, why: c.why });
+      ctx.progress(Math.min(1, path.length / total));
       const chips = Object.entries(c.effects || {}).map(([id, d]) => `<span class="${d > 0 ? 'up' : 'down'}">${r.meters.find(x => x.id === id).label} ${d > 0 ? '+' : ''}${d}</span>`).join('');
       after.innerHTML = `
         <div class="dz-result ${c.tag}">
@@ -732,6 +738,7 @@ const GAMES = {
       btns.forEach(b => b.disabled = true);
       const m = msgs[i], ok = choice === m.answer;
       log.push({ m, choice, ok });
+      ctx.progress(log.length / msgs.length);
       const msgEl = screen.querySelector('.ar-msg');
       if (ok) {
         score++; combo++; SFX.good();
@@ -795,6 +802,7 @@ const GAMES = {
           ch.innerHTML = '';
           add('me', c.text);
           if (c.good) { good++; SFX.good(); } else { wrong.push('step' + (step + 1)); SFX.bad(); }
+          ctx.progress((step + 1) / r.steps.length);
           log.insertAdjacentHTML('beforeend', `<div class="coach ${c.good ? 'ok' : 'no'}">${ART.mascot(28)}<span>${c.note}</span></div>`);
           log.scrollTop = log.scrollHeight;
           ctx.timeout(() => say(c.reply, () => {
@@ -839,6 +847,7 @@ const GAMES = {
           box.querySelectorAll('[data-v]').forEach(x => x.disabled = true);
           ok2 ? (score++, SFX.good()) : (miss = true, SFX.bad());
           if (miss) wrong.push(it.id);
+          ctx.progress((k + 1) / r.items.length);
           box.querySelector('.u-fb').innerHTML = `<div class="feedback ${ok2 ? 'ok' : 'no'}"><b>${it.isOfficial ? '공식 사이트' : '가짜 사이트'}</b><p>${it.explain}</p><div class="actions"><button class="btn primary" id="u-next">${k + 1 < r.items.length ? '다음 주소' : '결과 보기'}</button></div></div>`;
           box.querySelector('#u-next').onclick = () => { k++; k < r.items.length ? show() : (box.querySelector('#u-next').remove(), ctx.done({ score, max: r.items.length * 2, wrong })); };
         });
@@ -890,7 +899,7 @@ const BOARD = {
   snakes: { 17: [9, '피싱 링크를 눌렀다! 9번으로 미끄럼'], 22: [14, '비밀번호 유출! 14번으로 미끄럼'] },
   events: [2, 5, 7, 10, 13, 15, 19, 21],
 
-  render(el, onExit) {
+  render(el) {
     const B = this;
     const pos = { me: 0, bot: 0 };
     const deck = shuffle(BOARD_CARDS);
@@ -906,7 +915,6 @@ const BOARD = {
 
     el.innerHTML = `
       <div class="board-head">
-        <button class="link" id="bd-exit">미션 맵으로</button>
         <h1>복습 보드게임: 해커봇을 이겨라!</h1>
         <p>주사위를 굴려 먼저 ${B.size}번 칸에 도착하면 승리! OX 카드를 맞히면 2칸 앞으로, 틀리면 2칸 뒤로 가요.</p>
       </div>
@@ -975,7 +983,7 @@ const BOARD = {
       if (who === 'me') { SFX.win(); confetti(); }
       else SFX.bad();
       el.querySelector('#bd-card').innerHTML = `<b class="${who === 'me' ? 'okc' : 'noc'}">${who === 'me' ? '승리! 해커봇을 물리쳤어요!' : '해커봇 승리... 다시 도전해 보세요!'}</b><div class="actions center"><button class="btn primary" id="bd-again">다시 하기</button></div>`;
-      el.querySelector('#bd-again').onclick = () => B.render(el, onExit);
+      el.querySelector('#bd-again').onclick = () => { const stop = B.render(el); setBack(() => { stop(); renderMap(); }); };
     };
     const turn = async () => {
       if (busy || over) return;
@@ -1004,7 +1012,7 @@ const BOARD = {
       el.querySelector('#bd-roll').disabled = false;
     };
     el.querySelector('#bd-roll').onclick = turn;
-    el.querySelector('#bd-exit').onclick = () => { timers.forEach(clearTimeout); over = true; onExit(); };
     draw();
+    return () => { timers.forEach(clearTimeout); over = true; };
   },
 };

@@ -1226,3 +1226,50 @@ html, body { overflow-x: clip; }
 .ct-powers li { padding: 5px 8px; }
 .ct-foot { padding-top: 2%; }
 @media print { .ct-title { font-size: 40px; } .ct-name { font-size: 64px; } }
+
+/* ===================== v11: 뒤로 가기, 진행 상태바 ===================== */
+.topbar { flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+.top-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 24px; }
+.top-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.nav-back { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px 6px 8px; font-weight: 800; }
+.nav-back svg { flex: none; }
+.progressbar { display: flex; align-items: center; gap: 14px; padding: 8px 24px 10px; border-top: 2px solid var(--ink); background: #f6f8ff; font-size: 14px; }
+.pb-label { flex: none; font-weight: 700; white-space: nowrap; }
+.pb-label b { font-family: var(--font-display); font-weight: 400; font-size: 17px; margin-left: 4px; }
+.pb-segs { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pb-segs li { height: 26px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; display: grid; place-items: center; overflow: hidden; }
+.pb-segs li span { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; color: var(--sub); }
+.pb-segs li.done { background: var(--cs); }
+.pb-segs li.done span { color: #fff; }
+.pb-segs li.treasure-seg { border-style: dashed; }
+.pb-segs li.treasure-seg.done { background: var(--sun); border-style: solid; }
+.pb-segs li.treasure-seg.done span { color: var(--ink); }
+.pb-track { position: relative; flex: 1; height: 14px; border: 2px solid var(--ink); border-radius: 99px; background: #fff; overflow: hidden; }
+.pb-fill { position: absolute; inset: 0; background: var(--cs); transform-origin: left center; transform: scaleX(0); transition: transform .5s cubic-bezier(.2, .9, .3, 1); }
+.pb-track i { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(31,27,77,.25); }
+.pb-pct { flex: none; font-family: var(--font-display); font-size: 17px; min-width: 3.2em; text-align: right; }
+.mission-head [data-act="cards"] { margin-left: auto; }
+.cards-sheet { background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); max-width: 560px; width: 100%; max-height: 85vh; overflow: auto; padding: 20px 22px; cursor: default; }
+.cs-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.cs-head h2 { margin: 0; font-size: 24px; color: var(--cs); }
+.cards-sheet article { border-top: 2px dashed var(--line); padding: 10px 0; }
+.cards-sheet article b { font-family: var(--font-display); font-weight: 400; font-size: 19px; }
+.cards-sheet article p { margin: 4px 0 0; font-size: 15px; }
+.lightbox.cards-box { cursor: default; }
+@media (max-width: 720px) {
+  .top-row { padding: 10px 12px; gap: 8px; }
+  .top-left { gap: 8px; }
+  .nav-back { padding: 4px 10px 4px 6px; }
+  .logo { font-size: 15px; }
+  .logo-mark { width: 30px; height: 30px; font-size: 15px; }
+  .logo-text { display: none; }
+  #mute { padding: 4px 8px; font-size: 12px; }
+  .progressbar { padding: 6px 12px 8px; gap: 8px; flex-wrap: wrap; }
+  .progressbar.journey .pb-label { width: 100%; }
+  .pb-segs li { height: 22px; }
+  .pb-segs li span { font-size: 0; }
+  .pb-segs li span::after { content: attr(data-s); }
+  .progressbar.mission .pb-label { width: 100%; font-size: 13px; }
+}
+.toast { top: auto; bottom: 26px; }
+@media (max-width: 720px) { .pb-segs li span::after { font-size: 12px; color: inherit; } .pb-segs li.done span::after { color: #fff; } }

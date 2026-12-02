@@ -81,8 +81,58 @@ function show(html, opts = {}) {
   app.innerHTML = html;
   header();
   document.getElementById('site-footer').hidden = !opts.footer;
+  setBack(opts.back || null);
+  setProgress(opts.progress || null);
   window.scrollTo(0, 0);
 }
+
+/* ---------- 뒤로 가기 (화면 버튼, 휴대폰 뒤로 제스처, 브라우저 뒤로 버튼 공통) ---------- */
+let backHandler = null;
+function setBack(fn) {
+  backHandler = fn;
+  document.getElementById('nav-back').hidden = !fn;
+}
+document.getElementById('nav-back').onclick = () => backHandler && backHandler();
+try { history.pushState({ dl: 1 }, ''); } catch (e) { /* 기록 API 사용 불가 */ }
+window.addEventListener('popstate', () => {
+  if (!backHandler) return;
+  try { history.pushState({ dl: 1 }, ''); } catch (e) { /* */ }
+  backHandler();
+});
+const toMap = () => { leaveRun(); renderMap(); };
+const leaveMission = () => { if (confirm('섬 탐험을 멈추고 지도로 돌아갈까요? 이 섬에서 진행한 내용은 저장되지 않아요.')) toMap(); };
+
+/* ---------- 진행 상태바 ---------- */
+function setProgress(mode) {
+  const el = document.getElementById('progress');
+  if (!mode || !state.student) { el.hidden = true; return; }
+  el.hidden = false;
+  if (mode === 'journey') {
+    const done = MISSIONS.filter(m => state.results[m.id]).length + (state.treasure ? 1 : 0);
+    el.className = 'progressbar journey';
+    el.innerHTML = `<span class="pb-label">보물 여정 <b>${done} / 5</b></span>
+      <ol class="pb-segs">${MISSIONS.map(m => `<li class="${state.results[m.id] ? 'done' : ''}" style="--c:${m.color};--cs:${m.deep}"><span data-s="${m.no}">${m.title}</span></li>`).join('')}<li class="treasure-seg ${state.treasure ? 'done' : ''}"><span data-s="보물">보물 상자</span></li></ol>`;
+    return;
+  }
+  el.className = 'progressbar mission';
+  el.style.setProperty('--c', mode.m.color);
+  el.style.setProperty('--cs', mode.m.deep);
+  el.innerHTML = `<span class="pb-label">${mode.m.title} <b id="pb-step"></b></span>
+    <div class="pb-track" role="progressbar" aria-label="섬 진행률" aria-valuemin="0" aria-valuemax="100" id="pb-track"><div class="pb-fill" id="pb-fill"></div>${Array.from({ length: mode.total - 1 }, (_, i) => `<i style="left:${(i + 1) / mode.total * 100}%"></i>`).join('')}</div>
+    <span class="pb-pct" id="pb-pct"></span>`;
+  updateProgress(mode.at, mode.label);
+}
+function updateProgress(at, label) {
+  if (!run) return;
+  const total = run.m.rounds.length + 2, p = Math.max(0, Math.min(1, at / total));
+  const fill = document.getElementById('pb-fill');
+  if (!fill) return;
+  fill.style.transform = `scaleX(${p})`;
+  document.getElementById('pb-pct').textContent = Math.round(p * 100) + '%';
+  document.getElementById('pb-track').setAttribute('aria-valuenow', Math.round(p * 100));
+  if (label) document.getElementById('pb-step').textContent = label;
+}
+const missionProgress = (at, label) => ({ m: run.m, total: run.m.rounds.length + 2, at, label });
 
 /* ---------- 1. 시작 ---------- */
 function renderStart() {
@@ -156,7 +206,7 @@ function renderStart() {
           <button class="btn primary big" type="submit">탑승하기</button>
         </div>
       </form>
-    </section>`, { footer: true });
+    </section>`, { footer: true, back: state.student ? renderMap : null, progress: state.student ? 'journey' : null });
   Sea.mount(document.getElementById('lh'), { deep: '#1d7fcf', shallow: '#7fdcf8' });
   const form = document.getElementById('startForm');
   const sync = () => {
@@ -263,12 +313,12 @@ function renderMap() {
     <div class="foot-actions">
       <button class="btn ghost small" data-act="edit">학습자 정보 수정</button>
       <button class="btn ghost small" data-act="reset">처음부터 다시</button>
-    </div>`, { footer: true });
+    </div>`, { footer: true, progress: 'journey' });
   Sea.mount(app.querySelector('.worldmap'));
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => startMission(b.dataset.go));
   app.querySelectorAll('[data-act="treasure"]').forEach(b => b.onclick = () => state.treasure ? renderCert() : renderTreasure());
   app.querySelectorAll('[data-art]').forEach(b => b.onclick = () => openArt(b.dataset.art));
-  app.querySelector('[data-act="board"]').onclick = () => { app.innerHTML = ''; window.scrollTo(0, 0); BOARD.render(app, renderMap); };
+  app.querySelector('[data-act="board"]').onclick = () => { app.innerHTML = ''; window.scrollTo(0, 0); const stop = BOARD.render(app); setBack(() => { stop(); renderMap(); }); setProgress('journey'); document.getElementById('site-footer').hidden = true; };
   app.querySelector('[data-act="edit"]').onclick = renderStart;
   app.querySelector('[data-act="reset"]').onclick = () => {
     if (!confirm('모든 진행 기록을 지우고 처음부터 시작할까요?')) return;
@@ -288,6 +338,7 @@ function makeCtx(onDone) {
     clearTimers() { intervals.splice(0).forEach(clearInterval); },
     listen(t, type, fn) { t.addEventListener(type, fn); listeners.push([t, type, fn]); },
     cleanup() { timers.splice(0).forEach(clearTimeout); intervals.splice(0).forEach(clearInterval); listeners.splice(0).forEach(([t, ty, f]) => t.removeEventListener(ty, f)); },
+    progress: f => updateProgress(run.ri + 1 + Math.max(0, Math.min(1, f))),
     done: onDone,
   };
 }
@@ -304,16 +355,28 @@ function missionHead(active) {
   const steps = ['브리핑', ...run.m.rounds.map((_, i) => `R${i + 1}`), '생각 정리'];
   return `
     <div class="mission-head" style="--c:${run.m.color};--cs:${run.m.deep}">
-      <button class="link" data-act="back">지도로</button>
       <div class="mh-title"><span>${run.m.no}</span>${run.m.title}</div>
+      ${active > 0 ? '<button class="btn small ghost" data-act="cards">비법 카드 보기</button>' : ''}
       <ol class="steps">${steps.map((s, i) => `<li class="${i === active ? 'on' : i < active ? 'past' : ''}">${s}</li>`).join('')}</ol>
     </div>`;
 }
 
 function bindBack() {
-  app.querySelector('[data-act="back"]').onclick = () => {
-    if (confirm('미션을 중단하고 지도로 갈까요? 이 미션의 진행 내용은 저장되지 않습니다.')) { leaveRun(); renderMap(); }
-  };
+  const b = app.querySelector('[data-act="cards"]');
+  if (b) b.onclick = showCards;
+}
+
+function showCards() {
+  const m = run.m, o = document.createElement('div');
+  o.className = 'lightbox cards-box';
+  o.innerHTML = `<div class="cards-sheet" role="dialog" aria-label="비법 카드" style="--c:${m.color};--cs:${m.deep}">
+    <div class="cs-head"><h2>${m.title} 비법 카드</h2><button class="btn small" id="cs-close">닫기</button></div>
+    ${m.cards.map((c, i) => `<article><b>${i + 1}. ${c.t}</b><p>${c.b}</p></article>`).join('')}</div>`;
+  const close = () => o.remove();
+  o.onclick = e => { if (e.target === o) close(); };
+  document.body.appendChild(o);
+  o.querySelector('#cs-close').onclick = close;
+  o.querySelector('#cs-close').focus();
 }
 
 function renderBriefing() {
@@ -338,7 +401,7 @@ function renderBriefing() {
         <div class="tutor-row"><input id="tutorQ" maxlength="300" aria-label="AI 튜터에게 할 질문" placeholder="예: 단축 URL은 왜 위험해요?"><button class="btn" id="tutorBtn">질문</button></div>
         <div id="tutorA" class="ai-box" hidden></div>
       </section>` : ''}
-    <div class="actions center"><button class="btn primary big" id="go" disabled>비법 카드를 모두 뒤집으면 시작할 수 있어요</button></div>`);
+    <div class="actions center"><button class="btn primary big" id="go" disabled>비법 카드를 모두 뒤집으면 시작할 수 있어요</button></div>`, { back: leaveMission, progress: missionProgress(0, '브리핑') });
   bindBack();
   const go = document.getElementById('go');
   app.querySelectorAll('.flip').forEach(f => f.onclick = () => {
@@ -373,18 +436,19 @@ function renderRound() {
   show(`
     ${missionHead(run.ri + 1)}
     <section class="panel round" style="--c:${m.color};--cs:${m.deep}">
-      <div class="round-top"><h2>${r.title}</h2><span class="round-count" aria-label="라운드 ${run.ri + 1} / ${m.rounds.length}">${run.ri + 1} / ${m.rounds.length}</span></div>
+      <div class="round-top"><h2>${r.title}</h2></div>
       <div class="guide small">${ART.mascot(44)}<div class="speech">${r.intro}</div></div>
       ${r.glossary ? `<details class="glossary" open><summary>용어 풀이</summary><dl>${r.glossary.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></details>` : ''}
       <div class="game" id="game"></div>
       <div id="round-res"></div>
-    </section>`);
+    </section>`, { back: leaveMission, progress: missionProgress(run.ri + 1, `라운드 ${run.ri + 1} / ${m.rounds.length}`) });
   bindBack();
   splash(r, run.ri + 1, m.rounds.length, m.color);
   const game = document.getElementById('game');
   run.ctx = makeCtx((res, outro) => {
     run.ctx.clearTimers();
     run.results.push({ ...res, round: run.ri });
+    updateProgress(run.ri + 2);
     const st = res.score / res.max >= 0.9 ? 3 : res.score / res.max >= 0.6 ? 2 : 1;
     const gain = Math.round((res.score / res.max) * 50) + (st === 3 ? 20 : 0);
     st === 3 ? SFX.win() : SFX.good();
@@ -415,7 +479,7 @@ function renderReflect() {
       </div>
       <div id="fbBox"></div>
       <div class="actions"><button class="btn primary big" id="finish" disabled>미션 완료</button></div>
-    </section>`);
+    </section>`, { back: leaveMission, progress: missionProgress(m.rounds.length + 1, '생각 정리') });
   bindBack();
 
   const ta = document.getElementById('ref'), cnt = document.getElementById('cnt');
@@ -504,7 +568,7 @@ function renderClear(r) {
         <button class="btn ghost" id="again">이 미션 다시 하기</button>
         <button class="btn primary big" id="toMap">${remain ? '지도로 돌아가기' : '보물 찾으러 가기'}</button>
       </div>
-    </section>`);
+    </section>`, { back: toMap, progress: 'journey' });
   SFX.win();
   confetti();
   const card = document.getElementById('artCard');
@@ -531,7 +595,6 @@ function renderTreasure() {
   const X = MAP_X, route = MAP_ROUTE;
   show(`
     <section class="treasure">
-      <button class="link" id="tback">지도로</button>
       <h1 class="t-title">보물지도를 맞춰 보자</h1>
       <div class="tmap-wrap">
         <div class="tmap" id="tmap">
@@ -554,8 +617,7 @@ function renderTreasure() {
         </div>
       </div>
       <div id="treward"></div>
-    </section>`, { footer: true });
-  document.getElementById('tback').onclick = renderMap;
+    </section>`, { footer: true, back: toMap, progress: 'journey' });
   const lock = document.getElementById('tlock');
   setTimeout(() => { document.getElementById('tmap').classList.add('drawn'); SFX.tick(); }, reduceMotion() ? 0 : 1300);
   setTimeout(() => { lock.hidden = false; document.querySelector('.t-title').textContent = 'X 표시에 보물 상자가 있어!'; }, reduceMotion() ? 0 : 2600);
@@ -620,7 +682,7 @@ function certPayload(extra) {
 
 async function renderCert() {
   if (!allDone()) return renderMap();
-  show(`<section class="panel"><p class="loading">이수증을 준비하고 있어요...</p></section>`);
+  show(`<section class="panel"><p class="loading">이수증을 준비하고 있어요...</p></section>`, { back: toMap, progress: 'journey' });
 
   if (!state.cert) state.cert = { no: localCertNo(), issuedAt: new Date().toISOString(), synced: false };
   let notice = '';
@@ -640,7 +702,6 @@ async function renderCert() {
   const score = MISSIONS.reduce((a, m) => a + state.results[m.id].score, 0);
   show(`
     <div class="cert-actions no-print">
-      <button class="link" id="back">지도로</button>
       <h1>보물 증서를 받았어요!</h1>
       ${notice}
     </div>
@@ -687,8 +748,7 @@ async function renderCert() {
         <button class="btn" type="submit">이메일로 보내기</button>
         <p id="mailMsg" class="hint"></p>
       </form>` : ''}
-    </section>`);
-  document.getElementById('back').onclick = renderMap;
+    </section>`, { back: toMap, progress: 'journey' });
   document.getElementById('print').onclick = () => window.print();
 
   const form = document.getElementById('mailForm');

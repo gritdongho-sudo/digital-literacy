@@ -13,8 +13,12 @@
 </head>
 <body>
   <header class="topbar no-print">
-    <a href="#" id="home" class="logo"><span class="logo-mark">디</span>디지털 섬 탐험대</a>
+    <div class="top-row">
+    <div class="top-left"><button id="nav-back" class="btn small nav-back" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>뒤로</button>
+    <a href="#" id="home" class="logo"><span class="logo-mark">디</span><span class="logo-text">디지털 섬 탐험대</span></a></div>
     <div class="top-right"><div id="xp" class="xp-pill" hidden></div><button id="mute" class="btn small ghost"></button><div id="who" class="who"></div></div>
+    </div>
+    <div id="progress" class="progressbar" hidden></div>
   </header>
   <main id="app"><noscript><p class="panel">디지털 섬 탐험대는 자바스크립트가 켜져 있어야 동작해요. 브라우저 설정에서 자바스크립트를 켜 주세요.</p></noscript></main>
   <footer id="site-footer" class="site-footer no-print" hidden>
