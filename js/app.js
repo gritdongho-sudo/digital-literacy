@@ -39,7 +39,8 @@ function splash(r, idx, total, color) {
   const o = document.createElement('div');
   o.className = 'splash';
   o.style.setProperty('--c', color);
-  o.innerHTML = `<div class="sp-band"><span class="sp-tag">ROUND ${idx} / ${total}</span><b>${r.title}</b><em>${GENRE[r.type] || '게임'}</em></div>`;
+  o.style.setProperty('--cs', MISSIONS.find(x => x.color === color)?.deep || color);
+  o.innerHTML = `<div class="sp-band"><span class="sp-tag">라운드 ${idx} / ${total}</span><b>${r.title}</b><em>${GENRE[r.type] || '게임'}</em></div>`;
   document.body.appendChild(o);
   SFX.tick();
   const close = () => { o.classList.add('out'); setTimeout(() => o.remove(), 300); };
@@ -73,7 +74,7 @@ function header() {
     : '';
   const xp = state.xp || 0, pill = document.getElementById('xp');
   pill.hidden = !s;
-  pill.innerHTML = `<b>Lv.${lvOf(xp)}</b><div class="xp-bar"><div style="width:${(xp % XP_PER_LV) / XP_PER_LV * 100}%"></div></div>`;
+  pill.innerHTML = `<b>Lv.${lvOf(xp)}</b><div class="xp-bar"><div style="transform:scaleX(${(xp % XP_PER_LV) / XP_PER_LV})"></div></div>`;
 }
 
 function show(html, opts = {}) {
@@ -104,7 +105,7 @@ function renderStart() {
     <section class="tour">
       <h2 class="sec-title">네 개의 섬, 네 가지 힘</h2>
       ${MISSIONS.map((m, i) => `
-        <article class="tour-row reveal ${i % 2 ? 'alt' : ''}" style="--c:${m.color}">
+        <article class="tour-row reveal ${i % 2 ? 'alt' : ''}" style="--c:${m.color};--cs:${m.deep}">
           <div class="tour-art">${ART.island(m.id, m.color)}</div>
           <div class="tour-text">
             <h3>${m.title}</h3>
@@ -222,7 +223,7 @@ function renderMap() {
       <div class="station start" style="left:7.5%;top:${360 / 4.6}%">${ART.island('start', '#7bd389')}<div class="plate">출발</div></div>
       ${MISSIONS.map((m, i) => {
         const s = STATIONS[i + 1], r = state.results[m.id];
-        return `<button class="station ${r ? 'done' : ''}" style="left:${s.x / 10}%;top:${s.y / 4.6}%;--c:${m.color}" data-go="${m.id}" aria-label="${m.title} 시작">
+        return `<button class="station ${r ? 'done' : ''}" style="left:${s.x / 10}%;top:${s.y / 4.6}%;--c:${m.color};--cs:${m.deep}" data-go="${m.id}" aria-label="${m.title} 시작">
           ${ART.island(m.id, m.color)}<div class="plate"><b>${m.title}</b>${r ? starHtml(starsOf(r)) : ''}</div></button>`;
       }).join('')}
       <button class="station goal ${allDone() ? 'open' : ''}" style="left:91%;top:${150 / 4.6}%" data-act="cert" ${allDone() ? '' : 'disabled'} aria-label="이수증 받기">${ART.island('goal', '#ffd23f')}<div class="plate">${allDone() ? '이수증 받기' : '보물섬'}</div></button>
@@ -237,7 +238,7 @@ function renderMap() {
       ${MISSIONS.map(m => {
         const r = state.results[m.id];
         return `
-        <article class="mission-card ${r ? 'done' : ''}" style="--c:${m.color}">
+        <article class="mission-card ${r ? 'done' : ''}" style="--c:${m.color};--cs:${m.deep}">
           <div class="mc-no">${m.no}</div>
           <h3>${m.title}</h3>
           <p>${m.subtitle}<br><small>${m.rounds.map(x => x.title).join(' / ')}</small></p>
@@ -252,11 +253,11 @@ function renderMap() {
       <h2>탐험 도감</h2>
       <p class="hint">섬을 지키면 그 섬의 측량 도판이 도감에 채워져요.</p>
       <div class="col-grid">${MISSIONS.map(m => state.results[m.id]
-        ? `<button class="col-slot open" data-art="${m.id}" style="--c:${m.color}"><img src="assets/cards/${m.id}.webp" alt="${m.title} 도감 카드" loading="lazy"></button>`
-        : `<div class="col-slot locked" style="--c:${m.color}"><span>No. ${m.no}</span><b>?</b><em>${m.title}</em></div>`).join('')}</div>
+        ? `<button class="col-slot open" data-art="${m.id}" style="--c:${m.color};--cs:${m.deep}"><img src="assets/cards/${m.id}.webp" alt="${m.title} 도감 카드" loading="lazy"></button>`
+        : `<div class="col-slot locked" style="--c:${m.color};--cs:${m.deep}"><span>No. ${m.no}</span><b>?</b><em>${m.title}</em></div>`).join('')}</div>
     </section>
     <section class="bonus">
-      <div><b>보너스 게임</b><h3>해커봇과 복습 보드게임 대결</h3><p>주사위를 굴리고 OX 카드를 맞히며 먼저 도착하세요. 언제든 할 수 있어요.</p></div>
+      <div><h3>해커봇과 복습 보드게임 대결</h3><p>주사위를 굴리고 OX 카드를 맞히며 먼저 도착하세요. 언제든 할 수 있어요.</p></div>
       <button class="btn big" data-act="board">보드게임 하기</button>
     </section>
     <div class="foot-actions">
@@ -302,7 +303,7 @@ function leaveRun() { run?.ctx?.cleanup(); }
 function missionHead(active) {
   const steps = ['브리핑', ...run.m.rounds.map((_, i) => `R${i + 1}`), '생각 정리'];
   return `
-    <div class="mission-head" style="--c:${run.m.color}">
+    <div class="mission-head" style="--c:${run.m.color};--cs:${run.m.deep}">
       <button class="link" data-act="back">지도로</button>
       <div class="mh-title"><span>${run.m.no}</span>${run.m.title}</div>
       <ol class="steps">${steps.map((s, i) => `<li class="${i === active ? 'on' : i < active ? 'past' : ''}">${s}</li>`).join('')}</ol>
@@ -320,7 +321,7 @@ function renderBriefing() {
   const flipped = new Set();
   show(`
     ${missionHead(0)}
-    <section class="briefing" style="--c:${m.color}">
+    <section class="briefing" style="--c:${m.color};--cs:${m.deep}">
       <div class="guide">${ART.mascot(72)}<div class="speech">${m.intro}</div></div>
       <h3 class="center">비법 카드를 눌러 모두 뒤집어 보세요</h3>
       <div class="flip-grid">${m.cards.map((c, i) => `
@@ -328,13 +329,13 @@ function renderBriefing() {
           <div class="face front"><span>비법 ${i + 1}</span><b>${c.t}</b><em>눌러서 뒤집기</em></div>
           <div class="face back"><b>${c.t}</b><p>${c.b}</p></div>
         </div></button>`).join('')}</div>
-      <div class="round-list">${m.rounds.map((r, i) => `<div><span>ROUND ${i + 1}</span>${r.title}</div>`).join('')}</div>
+      <div class="round-list">${m.rounds.map((r, i) => `<div><span>${i + 1}</span>${r.title}</div>`).join('')}</div>
     </section>
     ${aiOn() ? `
       <section class="panel tutor">
         <h3>AI 튜터에게 질문하기</h3>
         <p class="hint">이 주제에서 궁금한 점을 물어보세요. AI 답변도 틀릴 수 있으니 확인하는 습관을 가져요.</p>
-        <div class="tutor-row"><input id="tutorQ" maxlength="300" placeholder="예: 단축 URL은 왜 위험해요?"><button class="btn" id="tutorBtn">질문</button></div>
+        <div class="tutor-row"><input id="tutorQ" maxlength="300" aria-label="AI 튜터에게 할 질문" placeholder="예: 단축 URL은 왜 위험해요?"><button class="btn" id="tutorBtn">질문</button></div>
         <div id="tutorA" class="ai-box" hidden></div>
       </section>` : ''}
     <div class="actions center"><button class="btn primary big" id="go" disabled>비법 카드를 모두 뒤집으면 시작할 수 있어요</button></div>`);
@@ -344,7 +345,7 @@ function renderBriefing() {
     f.classList.toggle('on');
     flipped.add(f.dataset.i);
     SFX.tick();
-    if (flipped.size === m.cards.length && go.disabled) { go.disabled = false; go.textContent = 'ROUND 1 시작!'; SFX.good(); }
+    if (flipped.size === m.cards.length && go.disabled) { go.disabled = false; go.textContent = '첫 라운드 시작'; SFX.good(); }
   });
   go.onclick = () => renderRound();
   if (aiOn()) {
@@ -371,9 +372,8 @@ function renderRound() {
   leaveRun();
   show(`
     ${missionHead(run.ri + 1)}
-    <section class="panel round" style="--c:${m.color}">
-      <div class="round-tag">ROUND ${run.ri + 1} / ${m.rounds.length}</div>
-      <h2>${r.title}</h2>
+    <section class="panel round" style="--c:${m.color};--cs:${m.deep}">
+      <div class="round-top"><h2>${r.title}</h2><span class="round-count" aria-label="라운드 ${run.ri + 1} / ${m.rounds.length}">${run.ri + 1} / ${m.rounds.length}</span></div>
       <div class="guide small">${ART.mascot(44)}<div class="speech">${r.intro}</div></div>
       ${r.glossary ? `<details class="glossary" open><summary>용어 풀이</summary><dl>${r.glossary.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></details>` : ''}
       <div class="game" id="game"></div>
@@ -391,7 +391,7 @@ function renderRound() {
     document.getElementById('round-res').innerHTML = `
       <div class="round-result">
         ${outro ? `<div class="guide small">${ART.mascot(40)}<div class="speech">${outro}</div></div>` : ''}
-        <div class="rr-row"><span class="stars pop">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}" style="animation-delay:${k * 0.18}s"></i>`).join('')}</span><b>${res.score} / ${res.max}</b><span class="xp-gain">+${gain} XP</span><button class="btn primary big" id="nextRound">${last ? '생각 정리하러 가기' : `ROUND ${run.ri + 2}로`}</button></div>
+        <div class="rr-row"><span class="stars pop">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}" style="animation-delay:${k * 0.18}s"></i>`).join('')}</span><b>${res.score} / ${res.max}</b><span class="xp-gain">+${gain} XP</span><button class="btn primary big" id="nextRound">${last ? '생각 정리하러 가기' : `다음 라운드`}</button></div>
       </div>`;
     setTimeout(() => addXp(gain), 700);
     document.getElementById('nextRound').onclick = () => { run.ri++; last ? renderReflect() : renderRound(); };
@@ -405,10 +405,10 @@ function renderReflect() {
   leaveRun();
   show(`
     ${missionHead(m.rounds.length + 1)}
-    <section class="panel reflect" style="--c:${m.color}">
+    <section class="panel reflect" style="--c:${m.color};--cs:${m.deep}">
       <div class="guide small">${ART.mascot(44)}<div class="speech">마지막 단계! 오늘 배운 걸 내 생활에 연결해 보자.</div></div>
-      <h3>${m.reflect.q}</h3>
-      <textarea id="ref" maxlength="1000" placeholder="${MIN_REFLECT}자 이상 써 주세요.">${esc(run.reflection)}</textarea>
+      <h3 id="ref-q">${m.reflect.q}</h3>
+      <textarea id="ref" aria-labelledby="ref-q" maxlength="1000" placeholder="${MIN_REFLECT}자 이상 써 주세요.">${esc(run.reflection)}</textarea>
       <div class="ref-meta"><span id="cnt">0</span>자 / 최소 ${MIN_REFLECT}자</div>
       <div class="actions left">
         ${aiOn() ? '<button class="btn" id="aiFb" disabled>AI 피드백 받기</button>' : '<button class="btn" id="selfCheck" disabled>스스로 점검하기</button>'}
@@ -487,9 +487,8 @@ function renderClear(r) {
   const remain = MISSIONS.filter(x => !state.results[x.id]).length;
   const st = starsOf(r);
   show(`
-    <section class="panel clear" style="--c:${m.color}">
-      <p class="eyebrow">${m.no} 미션 클리어!</p>
-      <button class="art-card reveal-card" id="artCard" style="--c:${m.color}" aria-label="도감 카드 뒤집기">
+    <section class="panel clear" style="--c:${m.color};--cs:${m.deep}">
+      <button class="art-card reveal-card" id="artCard" style="--c:${m.color};--cs:${m.deep}" aria-label="도감 카드 뒤집기">
         <div class="ac-in">
           <div class="ac-back"><span>군도 색인</span><b>No. ${m.no}</b><em>눌러서 도감 카드 확인</em></div>
           <img class="ac-front" src="assets/cards/${m.id}.webp" alt="${m.title} 도감 카드">
@@ -583,7 +582,7 @@ async function renderCert() {
       ${online() ? `
       <form id="mailForm">
         <h3>이메일로 받기</h3>
-        <input type="email" name="email" required maxlength="100" placeholder="받을 이메일 주소">
+        <input type="email" name="email" aria-label="이수증 받을 이메일 주소" required maxlength="100" placeholder="받을 이메일 주소">
         <label class="consent"><input type="checkbox" name="agree" required> 이수증 발송을 위해 이메일 주소를 사용하는 데 동의합니다. (주소는 저장하지 않습니다)</label>
         <button class="btn" type="submit">이메일로 보내기</button>
         <p id="mailMsg" class="hint"></p>
@@ -610,7 +609,7 @@ async function renderCert() {
 }
 
 /* ---------- 시작 ---------- */
-document.getElementById('ft-islands').innerHTML = MISSIONS.map(m => `<li><button class="ft-link" data-go="${m.id}" style="--c:${m.color}">${m.title}</button></li>`).join('');
+document.getElementById('ft-islands').innerHTML = MISSIONS.map(m => `<li><button class="ft-link" data-go="${m.id}" style="--c:${m.color};--cs:${m.deep}">${m.title}</button></li>`).join('');
 document.querySelector('.ft-mascot').innerHTML = ART.mascot(90);
 document.getElementById('ft-islands').onclick = e => {
   const b = e.target.closest('[data-go]');

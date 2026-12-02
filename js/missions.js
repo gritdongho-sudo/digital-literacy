@@ -1,14 +1,17 @@
 // 모든 사례의 이름, 기관, 번호, 주소는 학습용 가상 정보입니다.
 const post = (name, handle, meta, body) => `
   <div class="mock post"><div class="post-head"><div class="avatar">${name[0]}</div>
-  <div><b>${name}</b><span>${handle} · ${meta}</span></div></div><div class="post-body">${body}</div></div>`;
+  <div><b>${name}</b><span>${handle} · ${meta}</span></div><span class="post-more">${ART.icon('more')}</span></div>
+  <div class="post-body">${body}</div>
+  <div class="post-actions" aria-hidden="true">${ART.icon('heart')}${ART.icon('comment')}${ART.icon('share')}<span class="filler-bar"></span></div></div>`;
 const newsCard = (press, date, headline, body) => `
-  <div class="mock news"><div class="news-press">${press}<span>${date}</span></div><h4>${headline}</h4><p>${body}</p></div>`;
+  <div class="mock news"><div class="news-press"><b>${press}</b><span>${date}</span></div><h4>${headline}</h4><p>${body}</p>
+  <div class="filler" aria-hidden="true"><i style="width:94%"></i><i style="width:81%"></i></div></div>`;
 
 const MISSIONS = [
   /* ================= 01 가짜뉴스 ================= */
   {
-    id: 'news', no: '01', title: '가짜뉴스 탐정', subtitle: '팩트체크 뉴스룸에 출동!', color: '#3d6bff', badge: '팩트체커',
+    id: 'news', no: '01', title: '가짜뉴스 탐정', subtitle: '팩트체크 뉴스룸에 출동!', color: '#3d6bff', deep: '#2f55e0', badge: '팩트체커',
     intro: '오늘 우리 반 단톡방에 수상한 소식이 잔뜩 올라왔어. 탐정 수첩의 비법 카드를 먼저 익히고 진짜와 가짜를 가려내 보자!',
     cards: [
       { t: '가짜뉴스란?', b: '사실이 아닌 내용을 사실처럼 꾸민 정보. 실수로 틀린 "오정보"와 일부러 속이는 "허위조작정보"가 있어요.' },
@@ -106,7 +109,7 @@ const MISSIONS = [
 
   /* ================= 02 디지털 발자국 ================= */
   {
-    id: 'footprint', no: '02', title: '디지털 발자국 찾기', subtitle: '해커의 눈으로 나를 지켜라', color: '#18b87a', badge: '프라이버시 가디언',
+    id: 'footprint', no: '02', title: '디지털 발자국 찾기', subtitle: '해커의 눈으로 나를 지켜라', color: '#18b87a', deep: '#0b7d55', badge: '프라이버시 가디언',
     intro: '하늘이가 공부 인증 사진을 올리려고 해. 그런데 사진 속에 비밀이 너무 많은걸? 해커보다 먼저 찾아내자!',
     cards: [
       { t: '디지털 발자국', b: '온라인에 남는 모든 흔적. 내가 올린 글, 사진(능동적)과 자동으로 남는 위치, 검색 기록(수동적)이 있어요.' },
@@ -201,7 +204,7 @@ const MISSIONS = [
 
   /* ================= 03 피싱 ================= */
   {
-    id: 'phishing', no: '03', title: '수상한 문자함', subtitle: '스미싱 방어 작전', color: '#ff7a2f', badge: '스미싱 방패',
+    id: 'phishing', no: '03', title: '수상한 문자함', subtitle: '스미싱 방어 작전', color: '#ff7a2f', deep: '#c24d12', badge: '스미싱 방패',
     intro: '하늘이 휴대폰에 문자가 쏟아지고 있어! 사기 문자를 막아내고, 친구를 사칭한 사기꾼과의 대화에서도 살아남자!',
     cards: [
       { t: '피싱과 스미싱', b: '믿을 만한 기관이나 사람인 척 속여 정보와 돈을 빼앗는 사기. 문자로 하면 스미싱! 링크로 가짜 사이트나 악성 앱을 설치하게 해요.' },
@@ -291,7 +294,7 @@ const MISSIONS = [
 
   /* ================= 04 AI ================= */
   {
-    id: 'ai', no: '04', title: 'AI 조수와 과제', subtitle: 'AI 검수관 자격 시험', color: '#9b5cff', badge: 'AI 검수관',
+    id: 'ai', no: '04', title: 'AI 조수와 과제', subtitle: 'AI 검수관 자격 시험', color: '#9b5cff', deep: '#7438e0', badge: 'AI 검수관',
     intro: 'AI는 똑똑한 조수지만 가끔 그럴듯한 거짓말도 해. AI가 만든 글과 그림을 검수하고, 저작권까지 챙기는 검수관이 되어 보자!',
     cards: [
       { t: 'AI의 환각', b: '생성형 AI는 "그럴듯한 다음 말"을 만들어요. 사실 확인 기계가 아니라서 틀린 내용을 자신 있게 말하기도 해요.' },
@@ -321,6 +324,7 @@ const MISSIONS = [
         lives: 3,
         scene: `
           <div class="mock chat big">
+            <div class="chat-top" aria-hidden="true">AI 도우미</div>
             <div class="chat-q">세종대왕에 대해 숙제용으로 정리해 줘</div>
             <div class="chat-a"><span class="chat-tag">AI</span>
               <span class="spot" data-id="c1">세종대왕은 조선의 제4대 왕입니다.</span>
@@ -330,6 +334,7 @@ const MISSIONS = [
               <span class="spot" data-id="w2">또한 거북선을 직접 설계해 임진왜란에서 승리를 이끌었습니다.</span>
               <span class="spot" data-id="w3">「조선왕조 비밀 기록」(2019, 한국역사비밀연구원)에 따르면 세종은 하루 20시간 책을 읽었다고 합니다.</span>
             </div>
+            <div class="chat-compose" aria-hidden="true">메시지를 입력하세요</div>
           </div>`,
         targets: {
           w1: '조선을 세운 왕은 태조 이성계예요. 세종은 네 번째 왕이에요.',

@@ -30,7 +30,7 @@ const ART = {
         <rect x="300" y="50" width="110" height="26" rx="4" fill="#e0473c"/>
         <text x="355" y="69" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">3월</text>
         <g fill="#888" font-size="11">${[0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4, 5, 6].map(c => `<text x="${310 + c * 14}" y="${94 + r * 16}">${r * 7 + c + 1 <= 31 ? r * 7 + c + 1 : ''}</text>`).join('')).join('')}</g>
-        <circle cx="345" cy="106" r="10" fill="none" stroke="#e0473c" stroke-width="2.5"/>
+        <circle cx="371" cy="106" r="10" fill="none" stroke="#e0473c" stroke-width="2.5"/>
         <text x="355" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#e0473c">내 생일!</text>
       </g>
       <g class="spot" data-id="poster">
@@ -191,5 +191,21 @@ const ART = {
     </svg>`;
   },
 
-  phoneShell: inner => `<div class="phone-shell"><div class="phone-notch"></div>${inner}</div>`,
+  // 한 가지 선 굵기의 작은 아이콘
+  icon: name => {
+    const d = {
+      heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+      comment: 'M5 5h14v10H9l-4 4z',
+      share: 'M12 4v11M7 9l5-5 5 5M5 14v5h14v-5',
+      more: 'M6 12h.01M12 12h.01M18 12h.01',
+      chev: 'M15 5l-7 7 7 7',
+      signal: 'M5 18v-2M9 18v-5M13 18v-8M17 18V7',
+    }[name];
+    return `<svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  },
+
+  phoneShell: inner => `<div class="phone-shell"><div class="phone-status" aria-hidden="true"><span>9:41</span><span class="ps-right">${ART.icon('signal')}<i class="battery"></i></span></div><div class="phone-notch"></div>${inner}<div class="phone-home" aria-hidden="true"></div></div>`,
 };
+
+// 문자 속 주소를 실제 문자 앱처럼 링크 모양으로 표시
+const linkify = text => text.replace(/([a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)+\/[A-Za-z0-9\/_-]*)/g, '<u class="lnk">$1</u>');

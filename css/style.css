@@ -1041,3 +1041,81 @@ a.btn { display: inline-block; text-decoration: none; }
   .glossary dl div { grid-template-columns: 1fr; gap: 0; }
   .panel { padding: 18px 16px; }
 }
+
+/* ===================== v8: Impeccable / Hallmark / Stageshow 점검 반영 =====================
+   세계관: 보드게임 상자. 굵은 잉크 테두리와 아래로 떨어지는 그림자는 이 세계의 재료로 선언함 (DESIGN.md) */
+:root {
+  --brand: #2f55e0;
+  --ok-strong: #0b7d55;
+  --no-strong: #d6284a;
+  --ok-bg: #dff7ea;
+  --no-bg: #ffe4e8;
+  --mid-bg: #fff3c4;
+  --paper: #ffffff;
+  caret-color: var(--brand);
+  scrollbar-color: var(--ink) transparent;
+}
+html, body { overflow-x: clip; }
+::selection { background: var(--sun); color: var(--ink); }
+:focus-visible { transition: none; }
+
+/* 색 위 흰 글자는 짙은 미션색으로 (대비 4.5:1 이상) */
+.steps li.on, .round-count, .station.done .plate, .badge, .dz-key, .slot span, .front, .sp-band { background-color: var(--cs, var(--c)); }
+.front { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.08) 0 10px, transparent 10px 20px); }
+.btn.trust, .btn.safe, .btn.rh-a { background: var(--ok-strong); border-color: var(--ink); color: #fff; }
+.btn.doubt, .btn.block, .btn.rh-b, .btn.stamp-btn { background: var(--no-strong); border-color: var(--ink); color: #fff; }
+.tour-text h3, .mh-title span, .bin-label, .lv, .flip .back b { color: var(--cs, var(--c)); }
+
+/* 카드 속 카드 없애기: 라운드 화면은 바탕 위에 게임판만 */
+.panel.round { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.round-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.round-top h2 { margin: 0; }
+.round-count { flex: none; color: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 2px 12px; font-family: var(--font-display); font-size: 16px; box-shadow: 0 2px 0 var(--ink); }
+.round-list span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--cs, var(--c)); color: #fff; font-size: 12px; margin-right: 6px; }
+
+/* 너비 대신 transform으로 움직이는 막대 */
+.timer > div, .xp-bar div, .dz-bar div, .meter > div { width: 100% !important; transform-origin: left center; }
+.xp-bar div, .dz-bar div, .meter > div { transition: transform .7s cubic-bezier(.2, .9, .3, 1.2); }
+.bar > div, .bar { transition: none; }
+
+/* 터치 영역 */
+.btn.small { min-height: 40px; }
+.link { padding: 8px 4px; }
+.ft-link { min-height: 32px; }
+
+/* Stageshow: 진짜 앱처럼 보이는 가짜 화면 */
+.phone-shell { padding-top: 30px; padding-bottom: 22px; }
+.phone-status { position: absolute; top: 6px; left: 22px; right: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; color: var(--ink); }
+.ps-right { display: flex; align-items: center; gap: 4px; }
+.ps-right .ico { width: 14px; height: 14px; }
+.battery { display: inline-block; width: 20px; height: 10px; border: 1.5px solid var(--ink); border-radius: 3px; position: relative; }
+.battery::after { content: ""; position: absolute; inset: 1.5px 5px 1.5px 1.5px; background: var(--ink); border-radius: 1px; }
+.phone-notch { top: 7px; width: 72px; height: 16px; left: 50%; }
+.phone-home { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 110px; height: 4px; border-radius: 9px; background: var(--ink); opacity: .7; }
+.sms-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sms-av { width: 30px; height: 30px; border-radius: 50%; background: #c7cbd8; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.sms-head b { font-size: 14px; }
+.lnk { color: #1a5fd6; text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.ch-back { display: inline-flex; color: var(--ink); }
+.day-chip { align-self: center; font-size: 11px; color: #fff; background: rgba(31,27,77,.35); border-radius: 99px; padding: 1px 10px; margin: 2px 0 6px; }
+.cm.me { position: relative; }
+.rc { position: absolute; left: -16px; bottom: 2px; font-size: 11px; font-weight: 800; color: #e0a100; }
+.post-head { position: relative; }
+.post-more { margin-left: auto; color: #8d90a6; display: inline-flex; }
+.post-actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #eceef6; color: #8d90a6; }
+.post-actions .ico { width: 18px; height: 18px; }
+.filler-bar { margin-left: auto; width: 60px; height: 8px; border-radius: 9px; background: #eceef6; }
+.news-press b { color: var(--ink); }
+.filler { display: grid; gap: 7px; margin-top: 12px; }
+.filler i { display: block; height: 8px; border-radius: 9px; background: #eceef6; }
+.chat-top { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--sub); padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #eceef6; }
+.chat-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-strong); }
+.chat-compose { margin-top: 12px; border: 1.5px solid #dfe2ee; border-radius: 99px; padding: 8px 14px; font-size: 13px; color: #9a9db3; }
+
+/* 모든 움직임: 움직임 줄이기 설정 존중 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+/* 움직임은 한 곳에: 지도 위 디리와 첫 화면의 섬만 계속 움직임 */
+.mascot { animation: none; }
+.hub-top .mascot, .lh-boat .mascot { animation: bob 2.6s ease-in-out infinite; }

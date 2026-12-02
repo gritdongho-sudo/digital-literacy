@@ -103,11 +103,11 @@ const GAMES = {
       if (limit) {
         left = limit;
         const bar = el.querySelector('#sw-t');
-        bar.style.width = '100%';
+        bar.style.transform = 'scaleX(1)';
         ctx.clearTimers();
         ctx.interval(() => {
           left -= 0.1;
-          bar.style.width = Math.max(0, (left / limit) * 100) + '%';
+          bar.style.transform = `scaleX(${Math.max(0, left / limit)})`;
           if (left <= 0) decide('timeout');
         }, 100);
       }
@@ -325,7 +325,7 @@ const GAMES = {
       score === r.items.length ? SFX.good() : SFX.bad();
       check.remove();
       el.querySelector('#b-fb').innerHTML = `<div class="explain-list">${r.items.map(it => `
-        <div class="${place[it.id] === it.bin ? 'ok' : 'no'}"><b>${it.text}</b> -> ${r.bins.find(b => b.id === it.bin).label}<p>${it.explain}</p></div>`).join('')}</div>`;
+        <div class="${place[it.id] === it.bin ? 'ok' : 'no'}"><b>${it.text}</b>: ${r.bins.find(b => b.id === it.bin).label}<p>${it.explain}</p></div>`).join('')}</div>`;
       ctx.done({ score, max: r.items.length, wrong }, r.outro);
     };
   },
@@ -367,7 +367,7 @@ const GAMES = {
       const a = analyze(inp.value);
       const lv = ['매우 약함', '약함', '보통', '강함', '매우 강함'], tm = ['1초도 안 걸려요', '몇 분이면 충분해요', '며칠 정도', '수십 년 이상', '수백 년 이상'];
       const bar = el.querySelector('#pw-bar');
-      bar.style.width = inp.value ? (a.s + 1) * 20 + '%' : '0';
+      bar.style.transform = `scaleX(${inp.value ? (a.s + 1) / 5 : 0})`;
       bar.className = 'lv' + a.s;
       el.querySelector('#pw-lv').textContent = inp.value ? lv[a.s] : '-';
       el.querySelector('#pw-t').textContent = inp.value ? tm[a.s] : '-';
@@ -576,7 +576,7 @@ const GAMES = {
       el.querySelectorAll('.rh-btns .btn').forEach(b => b.disabled = true);
       el.querySelector('#rh-fb').innerHTML = `
         <div class="rh-summary"><div><b>${perfect}</b><span>완벽</span></div><div><b>${score - perfect}</b><span>좋아</span></div><div><b>${notes.length - score}</b><span>놓침/반대</span></div><div><b>${best}</b><span>최대 콤보</span></div></div>
-        <div class="explain-list">${notes.map((n, i) => `<div class="${res[i] === 'perfect' || res[i] === 'good' ? 'ok' : 'no'}"><b>${n.text}</b> -> ${r.labels[n.answer === 'a' ? 0 : 1]}<p>${n.explain}</p></div>`).join('')}</div>`;
+        <div class="explain-list">${notes.map((n, i) => `<div class="${res[i] === 'perfect' || res[i] === 'good' ? 'ok' : 'no'}"><b>${n.text}</b>: ${r.labels[n.answer === 'a' ? 0 : 1]}<p>${n.explain}</p></div>`).join('')}</div>`;
       ctx.done({ score, max: notes.length, wrong: notes.filter((n, i) => !(res[i] === 'perfect' || res[i] === 'good')).map(n => n.id) }, r.outro);
     };
     el.querySelectorAll('.rh-btns .btn').forEach(b => b.onclick = () => press(b.dataset.v));
@@ -614,7 +614,7 @@ const GAMES = {
         <div class="dz-stage" id="dz-stage">
           <div class="dz-meters">${r.meters.map(x => `
             <div class="dz-meter" data-id="${x.id}"><span class="dz-ml">${x.label}</span>
-              <div class="dz-bar"><div style="width:${x.start}%;--mc:${x.color}"></div></div><b>${x.start}</b><i class="dz-delta"></i></div>`).join('')}</div>
+              <div class="dz-bar"><div style="transform:scaleX(${x.start / 100});--mc:${x.color}"></div></div><b>${x.start}</b><i class="dz-delta"></i></div>`).join('')}</div>
           <div class="dz-scene" id="dz-scene"></div>
         </div>
         <div class="dz-choices" id="dz-choices"></div>
@@ -627,7 +627,7 @@ const GAMES = {
     const setMeter = (id, d) => {
       m[id] = clamp(m[id] + d);
       const row = el.querySelector(`.dz-meter[data-id="${id}"]`);
-      row.querySelector('.dz-bar div').style.width = m[id] + '%';
+      row.querySelector('.dz-bar div').style.transform = `scaleX(${m[id] / 100})`;
       row.querySelector('b').textContent = m[id];
       const de = row.querySelector('.dz-delta');
       de.textContent = (d > 0 ? '+' : '') + d;
@@ -709,14 +709,14 @@ const GAMES = {
       const m = msgs[i];
       locked = false;
       btns.forEach(b => b.disabled = false);
-      screen.innerHTML = `<div class="ar-count">${i + 1} / ${msgs.length}</div><div class="ar-msg"><div class="ar-from">${m.from}</div><div class="bubble">${m.text}</div></div>`;
+      screen.innerHTML = `<div class="ar-count">${i + 1} / ${msgs.length}</div><div class="ar-msg"><div class="sms-head"><div class="sms-av">${m.from[0]}</div><b>${m.from}</b></div><div class="bubble">${linkify(m.text)}</div></div>`;
       SFX.tick();
       left = limit;
-      bar.style.width = '100%';
+      bar.style.transform = 'scaleX(1)';
       ctx.clearTimers();
       ctx.interval(() => {
         left -= 0.1;
-        bar.style.width = Math.max(0, (left / limit) * 100) + '%';
+        bar.style.transform = `scaleX(${Math.max(0, left / limit)})`;
         if (left <= 0) decide('timeout');
       }, 100);
     };
@@ -769,11 +769,11 @@ const GAMES = {
     let step = 0, good = 0;
     const wrong = [];
     el.innerHTML = `
-      ${ART.phoneShell(`<div class="chat-head"><div class="avatar">?</div><b>${r.contact}</b></div><div class="chat-log" id="st-log"></div><div class="chat-choices" id="st-ch"></div>`)}
+      ${ART.phoneShell(`<div class="chat-head"><span class="ch-back">${ART.icon('chev')}</span><div class="avatar">?</div><b>${r.contact}</b></div><div class="chat-log" id="st-log"><div class="day-chip">오늘</div></div><div class="chat-choices" id="st-ch"></div>`)}
       <div id="st-end"></div>`;
     const log = el.querySelector('#st-log'), ch = el.querySelector('#st-ch');
     const add = (who, text) => {
-      log.insertAdjacentHTML('beforeend', `<div class="cm ${who}">${text}</div>`);
+      log.insertAdjacentHTML('beforeend', who === 'me' ? `<div class="cm me"><span class="rc">1</span>${text}</div>` : `<div class="cm them">${text}</div>`);
       log.scrollTop = log.scrollHeight;
     };
     const say = (lines, then) => {
@@ -902,7 +902,7 @@ const BOARD = {
       const r = Math.floor((n - 1) / 6), c = (n - 1) % 6;
       return { row: 4 - r, col: r % 2 === 0 ? c + 1 : 6 - c };
     };
-    const label = n => B.ladders[n] ? `<em class="lad">사다리 -> ${B.ladders[n][0]}</em>` : B.snakes[n] ? `<em class="snk">미끄럼 -> ${B.snakes[n][0]}</em>` : B.events.includes(n) ? '<em class="evt">OX 카드</em>' : n === B.size ? '<em class="goal">도착</em>' : '';
+    const label = n => B.ladders[n] ? `<em class="lad">사다리 ${B.ladders[n][0]}번으로</em>` : B.snakes[n] ? `<em class="snk">미끄럼 ${B.snakes[n][0]}번으로</em>` : B.events.includes(n) ? '<em class="evt">OX 카드</em>' : n === B.size ? '<em class="goal">도착</em>' : '';
 
     el.innerHTML = `
       <div class="board-head">
