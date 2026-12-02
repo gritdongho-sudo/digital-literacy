@@ -225,34 +225,40 @@ function esc(s) {
 function sendCertificateMail(email, d, cert, results) {
   const issuer = PropertiesService.getScriptProperties().getProperty('ISSUER') || '디지털 리터러시 체험 학습';
   const date = Utilities.formatDate(new Date(cert.issuedAt), 'Asia/Seoul', 'yyyy년 M월 d일');
+  const powers = { phishing: ['멈추는 힘', '링크 앞에서 멈추고'], news: ['확인하는 힘', '공유하기 전에 확인하고'], footprint: ['지키는 힘', '내 정보는 지키고'], ai: ['검증하는 힘', 'AI의 답은 검증하라'] };
+  const order = ['phishing', 'news', 'footprint', 'ai'].map(id => results.find(r => r.id === id)).filter(Boolean);
+  const colors = { phishing: '#c24d12', news: '#2f55e0', footprint: '#0b7d55', ai: '#7438e0' };
   const html = `
     <html><head><meta charset="UTF-8"><style>
-      @page { size: A4 landscape; margin: 12mm; }
-      body { font-family: 'Noto Sans KR', sans-serif; text-align: center; color: #1b2233; }
-      .frame { border: 4px double #b08a3e; padding: 36px 40px; }
-      h1 { font-size: 32px; letter-spacing: 6px; color: #5a4214; margin: 10px 0 24px; }
-      .no { text-align: left; font-size: 11px; color: #8a7a55; }
-      .name { font-size: 28px; font-weight: bold; letter-spacing: 4px; margin: 0; }
-      table { border-collapse: collapse; margin: 18px auto; font-size: 12px; }
-      th, td { border: 1px solid #d9c491; padding: 5px 12px; }
-      th { background: #f7efdc; }
+      @page { size: A4 landscape; margin: 10mm; }
+      body { font-family: 'Noto Sans KR', sans-serif; color: #1f1b4d; }
+      .frame { border: 4px solid #1f1b4d; border-radius: 14px; padding: 26px 34px; background: #edf1f6; }
+      .head { font-size: 12px; color: #5a5880; border-bottom: 1px solid #1f1b4d; padding-bottom: 6px; }
+      h1 { font-size: 30px; margin: 14px 0 2px; }
+      .name { font-size: 52px; font-weight: bold; margin: 0; }
+      .belong { color: #5a5880; font-weight: bold; margin: 0 0 12px; }
+      .spell { background: #fff; border: 2px solid #1f1b4d; border-radius: 10px; padding: 8px 14px; font-weight: bold; }
+      table { border-collapse: separate; border-spacing: 8px 0; margin: 14px -8px; }
+      td { color: #fff; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+      td b { display: block; font-size: 18px; }
+      .foot { margin-top: 10px; font-size: 13px; color: #5a5880; }
+      .foot b { font-size: 20px; color: #1f1b4d; display: block; }
     </style></head><body><div class="frame">
-      <p class="no">이수번호 ${esc(cert.no)}</p>
-      <h1>디지털 리터러시 체험 이수증</h1>
+      <div class="head">디지털 섬 탐험대 | 증서 번호 ${esc(cert.no)}</div>
+      <h1>보물 증서</h1>
       <p class="name">${esc(d.name)}</p>
-      <p>${esc(d.school)} ${esc(d.grade)}학년 ${esc(d.cls)}반 ${esc(d.num)}번</p>
-      <p>위 학생은 디지털 리터러시 체험 학습의 4개 영역을 모두 성실히 이수하여<br>디지털 세상에서 스스로를 지키는 역량을 길렀기에 이 증서를 드립니다.</p>
-      <table><tr>${results.map(r => `<th>${esc(r.title)}</th>`).join('')}<th>난이도</th></tr>
-      <tr>${results.map(r => `<td>${Number(r.score)} / ${Number(r.total)}</td>`).join('')}<td>${esc(d.level)}</td></tr></table>
-      <p>${date}</p>
-      <p style="font-size:18px;font-weight:bold;letter-spacing:2px">${esc(issuer)}</p>
+      <p class="belong">${esc(d.school)} ${esc(d.grade)}학년 ${esc(d.cls)}반 ${esc(d.num)}번 탐험대원</p>
+      <p>위 탐험대원은 네 섬에서 보물지도 조각을 모두 찾고 비밀 주문을 완성하여, 디지털 세상에서 나를 지키는 네 가지 힘을 손에 넣었기에 이 증서를 드립니다.</p>
+      <p class="spell">${order.map(r => powers[r.id][1]).join(', ')}</p>
+      <table><tr>${order.map(r => `<td style="background:${colors[r.id]}"><b>${powers[r.id][0]}</b>${esc(r.title)} ${Number(r.score)}/${Number(r.total)}</td>`).join('')}</tr></table>
+      <div class="foot">${date}<b>${esc(issuer)}</b>난이도 ${esc(d.level)}</div>
     </div></body></html>`;
 
-  const pdf = Utilities.newBlob(html, 'text/html', 'certificate.html').getAs(MimeType.PDF).setName(`디지털리터러시_이수증_${d.name}.pdf`);
+  const pdf = Utilities.newBlob(html, 'text/html', 'certificate.html').getAs(MimeType.PDF).setName(`디지털섬탐험대_보물증서_${d.name}.pdf`);
   MailApp.sendEmail({
     to: email,
-    subject: `[${issuer}] ${d.name} 학생 디지털 리터러시 체험 이수증`,
-    htmlBody: `<p>${esc(d.name)} 학생, 디지털 리터러시 체험 학습 4개 영역 이수를 축하합니다.</p><p>이수증 PDF를 첨부합니다. (이수번호 ${esc(cert.no)})</p>`,
+    subject: `[${issuer}] ${d.name} 탐험대원의 보물 증서`,
+    htmlBody: `<p>${esc(d.name)} 탐험대원, 보물 상자를 연 것을 축하합니다!</p><p>디지털 리터러시 4가지 힘을 담은 보물 증서 PDF를 첨부합니다. (증서 번호 ${esc(cert.no)})</p>`,
     attachments: [pdf],
     name: issuer,
   });

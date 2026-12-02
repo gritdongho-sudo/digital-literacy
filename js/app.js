@@ -517,6 +517,10 @@ function renderClear(r) {
 
 
 /* ---------- 5. 보물 찾기 ---------- */
+// 2x2 보물지도 위 섬 중심과 X (조각 그림 800x1000 좌표)
+const MAP_PTS = [[213, 213], [613, 213], [213, 713], [613, 713]];
+const MAP_X = [404, 486];
+const MAP_ROUTE = `M${MAP_PTS[0]} C 400 160, 480 200, ${MAP_PTS[1]} S 300 520, ${MAP_PTS[2]} S 560 800, ${MAP_PTS[3]} S 520 520, ${MAP_X}`;
 const SPELL = MISSIONS.slice().sort((a, b) => ['phishing', 'news', 'footprint', 'ai'].indexOf(a.id) - ['phishing', 'news', 'footprint', 'ai'].indexOf(b.id));
 
 function renderTreasure() {
@@ -524,9 +528,7 @@ function renderTreasure() {
   const placed = [null, null, null, null];
   const tiles = shuffle(MISSIONS.map(m => m.clue.word));
   // 2x2 지도 위 섬 중심 (조각 그림 기준 좌표)
-  const pts = [[213, 213], [613, 213], [213, 713], [613, 713]];
-  const X = [404, 486];
-  const route = `M${pts[0]} C 400 160, 480 200, ${pts[1]} S 300 520, ${pts[2]} S 560 800, ${pts[3]} S 520 520, ${X}`;
+  const X = MAP_X, route = MAP_ROUTE;
   show(`
     <section class="treasure">
       <button class="link" id="tback">지도로</button>
@@ -638,24 +640,36 @@ async function renderCert() {
   const score = MISSIONS.reduce((a, m) => a + state.results[m.id].score, 0);
   show(`
     <div class="cert-actions no-print">
-      <button class="link" id="back">미션 목록</button>
-      <h1>이수를 축하합니다!</h1>
+      <button class="link" id="back">지도로</button>
+      <h1>보물 증서를 받았어요!</h1>
       ${notice}
     </div>
     <div class="cert-wrap">
-      <article class="certificate">
-        <div class="cert-inner">
-          <p class="cert-no">이수번호 ${esc(c.no)}</p>
-          <h2>${esc(CONFIG.CERT_TITLE)}</h2>
-          <p class="cert-name">${esc(s.name)}</p>
-          <p class="cert-belong">${esc(s.school)} ${esc(s.grade)}학년 ${esc(s.cls)}반 ${esc(s.num)}번</p>
-          <p class="cert-body">위 학생은 디지털 리터러시 체험 학습의 4개 영역을 모두 성실히 이수하여<br>디지털 세상에서 스스로를 지키는 역량을 길렀기에 이 증서를 드립니다.</p>
-          <table class="cert-table">
-            <tr>${MISSIONS.map(m => `<th>${m.title}</th>`).join('')}<th>난이도</th></tr>
-            <tr>${MISSIONS.map(m => `<td>${state.results[m.id].score} / ${state.results[m.id].total}</td>`).join('')}<td>${LEVELS[s.level]}</td></tr>
-          </table>
-          <p class="cert-date">${fmtDate(new Date(c.issuedAt))}</p>
-          <p class="cert-issuer">${esc(CONFIG.ISSUER)}</p>
+      <article class="certificate" aria-label="보물 증서">
+        <div class="ct-frame">
+          <div class="ct-map" aria-hidden="true">
+            ${MISSIONS.map(m => `<img src="assets/cards/${m.id}.webp" alt="">`).join('')}
+            <svg viewBox="0 0 800 1000"><path class="ct-route" d="${MAP_ROUTE}"/><path class="ct-x" transform="translate(${MAP_X})" d="M-26 -26 L26 26 M26 -26 L-26 26"/></svg>
+          </div>
+          <div class="ct-body">
+            <div class="ct-head"><span class="ct-brand">디지털 섬 탐험대</span><span class="ct-no">증서 번호 ${esc(c.no)}</span></div>
+            <h2 class="ct-title">보물 증서</h2>
+            <p class="ct-name">${esc(s.name)}</p>
+            <p class="ct-belong">${esc(s.school)} ${esc(s.grade)}학년 ${esc(s.cls)}반 ${esc(s.num)}번 탐험대원</p>
+            <p class="ct-text">위 탐험대원은 네 섬에서 보물지도 조각을 모두 찾고 비밀 주문을 완성하여, 디지털 세상에서 나를 지키는 네 가지 힘을 손에 넣었기에 이 증서를 드립니다.</p>
+            <p class="ct-spell">${SPELL.map(m => `<span>${m.clue.hint.replace('____', `<b>${m.clue.word}</b>`)}</span>`).join(', ')}</p>
+            <ul class="ct-powers">${SPELL.map(m => `<li style="--cs:${m.deep}"><b>${m.clue.word.replace(/고$|라$/, '')}는 힘</b><span>${m.title} ${state.results[m.id].score}/${state.results[m.id].total}</span></li>`).join('')}</ul>
+            <div class="ct-foot">
+              <div><span>${fmtDate(new Date(c.issuedAt))}</span><b>${esc(CONFIG.ISSUER)}</b><span>난이도 ${LEVELS[s.level]} | 총점 ${score} / ${total}</span></div>
+              <svg class="ct-seal" viewBox="0 0 120 120" aria-hidden="true">
+                <defs><path id="sealpath" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs>
+                <circle cx="60" cy="60" r="56" fill="none" stroke="#d6284a" stroke-width="3"/>
+                <circle cx="60" cy="60" r="33" fill="none" stroke="#d6284a" stroke-width="2"/>
+                <text font-size="13" fill="#d6284a" font-weight="700"><textPath href="#sealpath" textLength="262" lengthAdjust="spacing">디지털 섬 탐험대 보물 인증</textPath></text>
+                <path d="M47 47 L73 73 M73 47 L47 73" stroke="#d6284a" stroke-width="6" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
         </div>
       </article>
     </div>
