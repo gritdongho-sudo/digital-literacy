@@ -1011,3 +1011,33 @@ a.btn { display: inline-block; text-decoration: none; }
 .lightbox a { color: var(--sun); }
 @media (max-width: 720px) { .col-grid { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .ac-in { transition: none; } }
+
+/* ===================== v7: 선생님 피드백 반영 ===================== */
+.swipe-card.under.blank { background: #fff; background-image: repeating-linear-gradient(-45deg, rgba(31,27,77,.05) 0 10px, transparent 10px 20px); }
+.swipe-done { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 3px dashed var(--ink); border-radius: 20px; text-align: center; padding: 20px; animation: fadein .25s; }
+.swipe-done b { font-family: var(--font-display); font-weight: 400; font-size: 34px; }
+.swipe-done.ok { background: #dff7ea; } .swipe-done.no { background: #ffe4e8; }
+.swipe-done span { color: var(--sub); font-weight: 600; }
+.glossary { background: #fffbe8; border: 2px solid var(--ink); border-radius: 14px; padding: 10px 14px; margin-bottom: 16px; }
+.glossary summary { font-family: var(--font-display); font-size: 17px; cursor: pointer; }
+.glossary dl { margin: 8px 0 0; display: grid; gap: 6px; }
+.glossary dl div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; font-size: 14px; }
+.glossary dt { font-weight: 800; }
+.glossary dd { margin: 0; color: #3b4356; }
+.guide { margin-bottom: 16px; }
+.guide .speech { line-height: 1.5; }
+.reflect h3, .round h2 + .guide + * { margin-top: 4px; }
+.u-step .hint { font-weight: 500; font-size: 13px; }
+@media (max-width: 720px) {
+  .mission-head { gap: 8px; }
+  .mission-head .mh-title { font-size: 21px; flex-basis: 100%; order: 2; }
+  .mission-head .link { order: 1; }
+  .steps { order: 3; flex-wrap: nowrap; overflow-x: auto; gap: 4px; max-width: 100%; padding-bottom: 2px; }
+  .steps li { padding: 2px 9px; font-size: 12px; border-width: 1.5px; white-space: nowrap; line-height: 1.6; }
+  .guide { align-items: flex-start; gap: 10px; }
+  .guide .mascot { width: 40px; height: 40px; }
+  .guide .speech { font-size: 14px; padding: 8px 12px; }
+  .guide .speech::before { top: 20px; }
+  .glossary dl div { grid-template-columns: 1fr; gap: 0; }
+  .panel { padding: 18px 16px; }
+}

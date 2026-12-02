@@ -375,6 +375,7 @@ function renderRound() {
       <div class="round-tag">ROUND ${run.ri + 1} / ${m.rounds.length}</div>
       <h2>${r.title}</h2>
       <div class="guide small">${ART.mascot(44)}<div class="speech">${r.intro}</div></div>
+      ${r.glossary ? `<details class="glossary" open><summary>용어 풀이</summary><dl>${r.glossary.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></details>` : ''}
       <div class="game" id="game"></div>
       <div id="round-res"></div>
     </section>`);

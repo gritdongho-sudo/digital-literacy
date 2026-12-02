@@ -83,7 +83,7 @@ const GAMES = {
       locked = false;
       fb.innerHTML = '';
       el.querySelector('#sw-i').textContent = i + 1;
-      stack.innerHTML = (cards[i + 1] ? `<div class="swipe-card under">${cards[i + 1].html}</div>` : '') + `<div class="swipe-card top" id="sw-card">${cards[i].html}</div>`;
+      stack.innerHTML = (cards[i + 1] ? '<div class="swipe-card under blank" aria-hidden="true"></div>' : '') + `<div class="swipe-card top" id="sw-card">${cards[i].html}</div>`;
       const card = stack.querySelector('#sw-card');
       let sx = null, dx = 0;
       card.onpointerdown = e => { if (locked) return; sx = e.clientX; card.setPointerCapture(e.pointerId); card.style.transition = 'none'; };
@@ -121,6 +121,9 @@ const GAMES = {
       const card = stack.querySelector('#sw-card');
       card.style.transform = `translateX(${choice === 'trust' ? 600 : -600}px) rotate(${choice === 'trust' ? 25 : -25}deg)`;
       card.style.opacity = '0';
+      stack.querySelector('.under')?.remove();
+      const at = i;
+      ctx.timeout(() => { if (i !== at) return; stack.innerHTML = `<div class="swipe-done ${ok ? 'ok' : 'no'}"><b>${ok ? '정답!' : '아쉬워요!'}</b><span>아래 해설을 읽고 "다음 카드"를 누르세요</span></div>`; }, 300);
       if (ok) { score++; combo++; SFX.good(); } else { combo = 0; wrong.push(c.id); SFX.bad(); }
       el.querySelector('#sw-s').textContent = score;
       el.querySelector('#sw-combo').textContent = combo >= 2 ? `${combo} 콤보!` : '';
@@ -824,7 +827,7 @@ const GAMES = {
       el.querySelector('#u-i').textContent = k + 1;
       box.innerHTML = `
         <div class="addr-bar"><span class="lock"></span>${it.parts.map((p, i) => `<button class="part" data-i="${i}">${p}</button>`).join('')}</div>
-        <p class="u-step">1단계: 이 주소의 <b>진짜 주인</b> 부분을 누르세요.</p><div id="u-2"></div>`;
+        <p class="u-step">1단계: 이 주소의 <b>진짜 주인</b> 부분을 누르세요. <span class="hint">(https:// 는 빼고, 처음 나오는 / 앞까지를 맨 뒤에서부터 읽어요)</span></p><div id="u-2"></div>`;
       box.querySelectorAll('.part').forEach(b => b.onclick = () => {
         const ok = Number(b.dataset.i) === it.owner;
         box.querySelectorAll('.part').forEach(x => { x.disabled = true; if (Number(x.dataset.i) === it.owner) x.classList.add('owner'); });
