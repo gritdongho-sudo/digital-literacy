@@ -92,7 +92,7 @@ function renderStart() {
     <section class="landing-hero" id="lh">
       <div class="lh-copy">
         <h1>디지털 섬<br>탐험대</h1>
-        <p>가짜뉴스, 개인정보, 피싱, AI. 네 개의 섬에서 게임으로 배우고, 모두 지켜내면 보물섬에서 이수증을 받아요.</p>
+        <p>가짜뉴스, 개인정보, 피싱, AI. 네 섬에 숨은 보물지도 조각과 비밀번호 힌트를 게임으로 찾아내고, 보물 상자를 열어 보세요.</p>
         <a class="btn light big" href="#ticket">탑승권 받기</a>
       </div>
       <div class="lh-islands" aria-hidden="true">
@@ -121,7 +121,7 @@ function renderStart() {
         <li><b>비법 카드</b><span>카드를 뒤집으며 핵심 개념을 먼저 익혀요.</span></li>
         <li><b>게임 라운드</b><span>타이밍, 퍼즐, 채팅 게임 4~5판에 도전해요.</span></li>
         <li><b>생각 정리</b><span>배운 것을 내 생활과 연결해 글로 써요.</span></li>
-        <li><b>배지와 별</b><span>섬을 지키면 배지를 받고, 네 섬을 모두 지키면 이수증!</span></li>
+        <li><b>지도 조각과 힌트</b><span>섬을 마치면 보물지도 조각과 비밀번호 힌트 한 단어를 얻어요.</span></li>
       </ol>
     </section>
 
@@ -209,12 +209,12 @@ function renderMap() {
   const done = MISSIONS.filter(m => state.results[m.id]).length;
   const stars = MISSIONS.reduce((a, m) => a + (state.results[m.id] ? starsOf(state.results[m.id]) : 0), 0);
   const msg = done === 0 ? `안녕, ${esc(state.student.name)}! 나는 안내자 디리야. 4개의 섬을 원하는 순서로 탐험해 봐!`
-    : done < 4 ? `벌써 ${done}개 섬을 지켰어! 남은 섬도 도전해 보자!` : '모든 섬을 지켜냈어! 이수증을 받으러 가자!';
+    : done < 4 ? `보물지도 조각 ${done}개 발견! 남은 조각도 찾아보자!` : state.treasure ? '보물을 찾았어! 보물 증서를 챙겨 가자!' : '지도 조각을 모두 모았어! 보물섬에서 상자를 열어 보자!';
   const tokenAt = STATIONS[done === 4 ? 5 : done];
   show(`
     <section class="hub-top">
       <div class="guide">${ART.mascot(72)}<div class="speech">${msg}</div></div>
-      <div class="stats"><div><b>${done}</b>/4<span>완료한 섬</span></div><div><b>${stars}</b>/12<span>모은 별</span></div></div>
+      <div class="stats"><div><b>${done}</b>/4<span>찾은 지도 조각</span></div><div><b>${stars}</b>/12<span>모은 별</span></div></div>
     </section>
     <section class="worldmap">
       <svg viewBox="0 0 1000 460" preserveAspectRatio="none" aria-hidden="true">
@@ -226,13 +226,13 @@ function renderMap() {
         return `<button class="station ${r ? 'done' : ''}" style="left:${s.x / 10}%;top:${s.y / 4.6}%;--c:${m.color};--cs:${m.deep}" data-go="${m.id}" aria-label="${m.title} 시작">
           ${ART.island(m.id, m.color)}<div class="plate"><b>${m.title}</b>${r ? starHtml(starsOf(r)) : ''}</div></button>`;
       }).join('')}
-      <button class="station goal ${allDone() ? 'open' : ''}" style="left:91%;top:${150 / 4.6}%" data-act="cert" ${allDone() ? '' : 'disabled'} aria-label="이수증 받기">${ART.island('goal', '#ffd23f')}<div class="plate">${allDone() ? '이수증 받기' : '보물섬'}</div></button>
+      <button class="station goal ${allDone() ? 'open' : ''}" style="left:91%;top:${150 / 4.6}%" data-act="treasure" ${allDone() ? '' : 'disabled'} aria-label="보물섬">${ART.island('goal', '#ffd23f')}<div class="plate">${allDone() ? (state.treasure ? '보물 증서' : '보물 상자 열기') : '보물섬'}</div></button>
       <div class="token" style="left:${tokenAt.x / 10}%;top:${tokenAt.y / 4.6}%">${ART.mascot(48)}</div>
     </section>
     ${allDone() ? `
       <section class="complete-banner">
-        <div><h2>모든 체험 완료!</h2><p>4가지 디지털 리터러시 미션을 모두 마쳤어요.</p></div>
-        <button class="btn light big" data-act="cert">이수증 받기</button>
+        <div><h2>${state.treasure ? '보물을 찾았어요!' : '보물지도 완성!'}</h2><p>${state.treasure ? '보물 상자 속 보물 증서(이수증)를 받아 가세요.' : '지도 조각 4개와 비밀번호 힌트 4개가 모였어요.'}</p></div>
+        <button class="btn light big" data-act="treasure">${state.treasure ? '보물 증서 받기' : '보물 찾으러 가기'}</button>
       </section>` : ''}
     <section class="missions">
       ${MISSIONS.map(m => {
@@ -250,10 +250,10 @@ function renderMap() {
       }).join('')}
     </section>
     <section class="collection">
-      <h2>탐험 도감</h2>
-      <p class="hint">섬을 지키면 그 섬의 측량 도판이 도감에 채워져요.</p>
+      <h2>보물지도 조각</h2>
+      <p class="hint">섬마다 지도 조각 한 장과 비밀번호 힌트 한 단어가 숨어 있어요. 4조각을 모으면 보물 위치가 드러나요.</p>
       <div class="col-grid">${MISSIONS.map(m => state.results[m.id]
-        ? `<button class="col-slot open" data-art="${m.id}" style="--c:${m.color};--cs:${m.deep}"><img src="assets/cards/${m.id}.webp" alt="${m.title} 도감 카드" loading="lazy"></button>`
+        ? `<div class="col-cell"><button class="col-slot open" data-art="${m.id}" style="--c:${m.color};--cs:${m.deep}"><img src="assets/cards/${m.id}.webp" alt="${m.title} 보물지도 조각" loading="lazy"></button><p class="col-clue">힌트: <b>${m.clue.word}</b></p></div>`
         : `<div class="col-slot locked" style="--c:${m.color};--cs:${m.deep}"><span>No. ${m.no}</span><b>?</b><em>${m.title}</em></div>`).join('')}</div>
     </section>
     <section class="bonus">
@@ -266,7 +266,7 @@ function renderMap() {
     </div>`, { footer: true });
   Sea.mount(app.querySelector('.worldmap'));
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => startMission(b.dataset.go));
-  app.querySelectorAll('[data-act="cert"]').forEach(b => b.onclick = renderCert);
+  app.querySelectorAll('[data-act="treasure"]').forEach(b => b.onclick = () => state.treasure ? renderCert() : renderTreasure());
   app.querySelectorAll('[data-art]').forEach(b => b.onclick = () => openArt(b.dataset.art));
   app.querySelector('[data-act="board"]').onclick = () => { app.innerHTML = ''; window.scrollTo(0, 0); BOARD.render(app, renderMap); };
   app.querySelector('[data-act="edit"]').onclick = renderStart;
@@ -477,7 +477,7 @@ function openArt(id) {
   const m = MISSIONS.find(x => x.id === id);
   const o = document.createElement('div');
   o.className = 'lightbox';
-  o.innerHTML = `<figure><img src="assets/cards/${id}.png" alt="${m.title} 도감 카드"><figcaption>No. ${m.no} ${m.title} | ${m.badge}<a href="assets/cards/${id}.png" download="도감카드_${m.title}.png">이미지 저장</a></figcaption></figure>`;
+  o.innerHTML = `<figure><img src="assets/cards/${id}.png" alt="${m.title} 보물지도 조각"><figcaption>No. ${m.no} ${m.title} | ${m.badge}<a href="assets/cards/${id}.png" download="보물지도조각_${m.title}.png">이미지 저장</a></figcaption></figure>`;
   o.onclick = e => { if (e.target.tagName !== 'A') o.remove(); };
   document.body.appendChild(o);
 }
@@ -488,20 +488,21 @@ function renderClear(r) {
   const st = starsOf(r);
   show(`
     <section class="panel clear" style="--c:${m.color};--cs:${m.deep}">
-      <button class="art-card reveal-card" id="artCard" style="--c:${m.color};--cs:${m.deep}" aria-label="도감 카드 뒤집기">
+      <button class="art-card reveal-card" id="artCard" style="--c:${m.color};--cs:${m.deep}" aria-label="보물지도 조각 뒤집기">
         <div class="ac-in">
-          <div class="ac-back"><span>군도 색인</span><b>No. ${m.no}</b><em>눌러서 도감 카드 확인</em></div>
-          <img class="ac-front" src="assets/cards/${m.id}.webp" alt="${m.title} 도감 카드">
+          <div class="ac-back"><span>군도 색인</span><b>No. ${m.no}</b><em>눌러서 지도 조각 확인</em></div>
+          <img class="ac-front" src="assets/cards/${m.id}.webp" alt="${m.title} 보물지도 조각">
         </div>
       </button>
-      <h1>${m.badge} 배지와 도감 카드 획득</h1>
+      <h1>보물지도 조각을 찾았어요!</h1>
+      <div class="clue-card" style="--c:${m.color};--cs:${m.deep}"><span>비밀번호 힌트</span><p>${m.clue.hint.replace('____', `<b>${m.clue.word}</b>`)}</p><small>${m.badge} 배지도 함께 받았어요</small></div>
       ${starHtml(st)}
       <div class="score"><b>${r.score}</b> / ${r.total}점</div>
       <div class="round-scores">${run.results.map(x => `<div><span>${m.rounds[x.round].title}</span><b>${x.score}/${x.max}</b></div>`).join('')}</div>
-      <p class="hint">${remain ? `남은 섬 ${remain}개` : '4가지 미션을 모두 완료했어요! 이수증을 받아 보세요.'}</p>
+      <p class="hint">${remain ? `남은 지도 조각 ${remain}개` : '지도 조각 4개를 모두 모았어요! 보물을 찾으러 가요.'}</p>
       <div class="actions center">
         <button class="btn ghost" id="again">이 미션 다시 하기</button>
-        <button class="btn primary big" id="toMap">${remain ? '지도로 돌아가기' : '이수증 받기'}</button>
+        <button class="btn primary big" id="toMap">${remain ? '지도로 돌아가기' : '보물 찾으러 가기'}</button>
       </div>
     </section>`);
   SFX.win();
@@ -510,9 +511,94 @@ function renderClear(r) {
   card.onclick = () => { card.classList.add('on'); SFX.good(); };
   setTimeout(() => card.classList.add('on'), 1400);
   document.getElementById('again').onclick = () => startMission(m.id);
-  document.getElementById('toMap').onclick = remain ? renderMap : renderCert;
+  document.getElementById('toMap').onclick = remain ? renderMap : renderTreasure;
 }
 
+
+
+/* ---------- 5. 보물 찾기 ---------- */
+const SPELL = MISSIONS.slice().sort((a, b) => ['phishing', 'news', 'footprint', 'ai'].indexOf(a.id) - ['phishing', 'news', 'footprint', 'ai'].indexOf(b.id));
+
+function renderTreasure() {
+  if (!allDone()) return renderMap();
+  const placed = [null, null, null, null];
+  const tiles = shuffle(MISSIONS.map(m => m.clue.word));
+  // 2x2 지도 위 섬 중심 (조각 그림 기준 좌표)
+  const pts = [[213, 213], [613, 213], [213, 713], [613, 713]];
+  const X = [404, 486];
+  const route = `M${pts[0]} C 400 160, 480 200, ${pts[1]} S 300 520, ${pts[2]} S 560 800, ${pts[3]} S 520 520, ${X}`;
+  show(`
+    <section class="treasure">
+      <button class="link" id="tback">지도로</button>
+      <h1 class="t-title">보물지도를 맞춰 보자</h1>
+      <div class="tmap-wrap">
+        <div class="tmap" id="tmap">
+          ${MISSIONS.map((m, i) => `<img class="tpiece p${i}" style="--d:${i * 0.18}s" src="assets/cards/${m.id}.webp" alt="보물지도 조각 ${m.no}: ${m.title}">`).join('')}
+          <svg class="troute" viewBox="0 0 800 1000" aria-hidden="true">
+            <path d="${route}" pathLength="1"/>
+            <g class="tx" transform="translate(${X})"><path d="M-26 -26 L26 26 M26 -26 L-26 26"/></g>
+          </svg>
+        </div>
+        <div class="tside">
+          <div id="tlock" class="tlock" hidden>
+            <h2>보물 상자의 비밀 주문</h2>
+            <p class="hint">지도 조각과 함께 얻은 힌트 단어를 알맞은 빈칸에 넣으세요. 단어를 누르면 다음 빈칸으로 들어가요.</p>
+            <ol class="spell">${SPELL.map((m, i) => `<li>${m.clue.hint.replace('____', `<button class="blank" data-i="${i}" aria-label="${i + 1}번째 빈칸"></button>`)}</li>`).join('')}</ol>
+            <div class="chips" id="tiles">${tiles.map(w => `<button class="chip" data-w="${w}">${w}</button>`).join('')}</div>
+            <div class="actions center"><button class="btn primary big" id="open" disabled>상자 열기</button></div>
+            <p id="tmsg" class="hint center" role="status"></p>
+          </div>
+          <div class="chest-wrap" id="chest">${ART.chest()}</div>
+        </div>
+      </div>
+      <div id="treward"></div>
+    </section>`, { footer: true });
+  document.getElementById('tback').onclick = renderMap;
+  const lock = document.getElementById('tlock');
+  setTimeout(() => { document.getElementById('tmap').classList.add('drawn'); SFX.tick(); }, reduceMotion() ? 0 : 1300);
+  setTimeout(() => { lock.hidden = false; document.querySelector('.t-title').textContent = 'X 표시에 보물 상자가 있어!'; }, reduceMotion() ? 0 : 2600);
+
+  const blanks = [...app.querySelectorAll('.blank')], open = document.getElementById('open');
+  const sync = () => {
+    blanks.forEach((b, i) => { b.textContent = placed[i] || ''; b.classList.toggle('filled', !!placed[i]); b.classList.remove('wrong'); });
+    app.querySelectorAll('#tiles .chip').forEach(c => { c.disabled = placed.includes(c.dataset.w); });
+    open.disabled = placed.includes(null);
+  };
+  app.querySelectorAll('#tiles .chip').forEach(c => c.onclick = () => {
+    const k = placed.indexOf(null);
+    if (k < 0) return;
+    placed[k] = c.dataset.w; SFX.tick(); sync();
+  });
+  blanks.forEach((b, i) => b.onclick = () => { placed[i] = null; sync(); });
+  open.onclick = () => {
+    const wrong = SPELL.map((m, i) => placed[i] !== m.clue.word);
+    const msg = document.getElementById('tmsg');
+    if (wrong.some(Boolean)) {
+      SFX.bad();
+      blanks.forEach((b, i) => b.classList.toggle('wrong', wrong[i]));
+      document.getElementById('chest').classList.remove('shake'); void document.getElementById('chest').offsetWidth;
+      document.getElementById('chest').classList.add('shake');
+      msg.textContent = `${wrong.filter(Boolean).length}칸이 맞지 않아요. 빨간 칸을 눌러 빼고, 문장의 뜻에 맞는 단어를 다시 넣어 보세요.`;
+      return;
+    }
+    state.treasure = true; save();
+    lock.hidden = true;
+    document.getElementById('chest').classList.add('open');
+    SFX.win(); confetti(140);
+    document.querySelector('.t-title').textContent = '보물을 찾았어요!';
+    document.getElementById('treward').innerHTML = `
+      <div class="reward">
+        <h2>보물: 디지털 리터러시 4가지 힘</h2>
+        <p class="spell-done">"${SPELL.map(m => m.clue.hint.replace('____', m.clue.word)).join(', ')}"</p>
+        <div class="powers">${SPELL.map(m => `<div style="--c:${m.color};--cs:${m.deep}"><b>${m.clue.word.replace(/고$|라$/, '')}는 힘</b><span>${m.title}</span></div>`).join('')}</div>
+        <p class="hint">이 주문처럼 짧은 단어 여러 개를 이은 긴 문장은 기억하기 쉬우면서 맞히기 어려워요. 강한 비밀번호를 만드는 원리와 같아요. 단, 여기 나온 주문을 실제 비밀번호로 쓰지는 마세요!</p>
+        <div class="actions center"><button class="btn light big" id="toCert">보물 증서(이수증) 받기</button></div>
+      </div>`;
+    document.getElementById('toCert').onclick = renderCert;
+    document.getElementById('treward').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  sync();
+}
 
 /* ---------- 4. 이수증 ---------- */
 function localCertNo() {

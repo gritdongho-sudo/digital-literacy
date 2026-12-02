@@ -246,7 +246,7 @@ def poster():
     body.append(f'<circle cx="330" cy="420" r="8" fill="{SUN}" stroke="{INK}" stroke-width="1.5"/>')
     body += [
         f'<text x="80" y="140" class="krb" font-size="86">디지털 섬 탐험대</text>',
-        f'<text x="84" y="186" class="kr" font-size="24">가짜뉴스, 개인정보, 피싱, AI. 네 개의 섬을 게임으로 탐험하고 이수증을 받아요.</text>',
+        f'<text x="84" y="186" class="kr" font-size="24">가짜뉴스, 개인정보, 피싱, AI. 네 섬의 보물지도 조각을 모아 보물 상자를 열어요.</text>',
         f'<line x1="80" y1="1250" x2="{W - 80}" y2="1250" stroke="{INK}" stroke-width="1"/>',
         qr_svg(80, 1290, 210),
         f'<text x="330" y="1340" class="krb" font-size="40">휴대폰으로 스캔해서 출발</text>',

@@ -204,6 +204,26 @@ const ART = {
     return `<svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   },
 
+  chest: () => `
+    <svg viewBox="0 0 240 210" class="chest" role="img" aria-label="보물 상자">
+      <circle class="glow" cx="120" cy="104" r="92" fill="#ffd23f"/>
+      <g class="loot">
+        <circle cx="92" cy="100" r="15" fill="#ffd23f" stroke="#1f1b4d" stroke-width="3"/>
+        <circle cx="120" cy="92" r="15" fill="#ffd23f" stroke="#1f1b4d" stroke-width="3"/>
+        <circle cx="148" cy="100" r="15" fill="#ffd23f" stroke="#1f1b4d" stroke-width="3"/>
+        <rect x="104" y="72" width="32" height="22" rx="4" fill="#fff" stroke="#1f1b4d" stroke-width="3"/>
+        <path d="M110 80h20M110 86h14" stroke="#1f1b4d" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+      <rect x="40" y="104" width="160" height="84" rx="10" fill="#c7772f" stroke="#1f1b4d" stroke-width="4"/>
+      <rect x="40" y="128" width="160" height="12" fill="#a85f22" stroke="#1f1b4d" stroke-width="3"/>
+      <rect x="106" y="120" width="28" height="34" rx="6" fill="#ffd23f" stroke="#1f1b4d" stroke-width="3"/>
+      <circle cx="120" cy="134" r="4" fill="#1f1b4d"/><path d="M120 136v8" stroke="#1f1b4d" stroke-width="3" stroke-linecap="round"/>
+      <g class="lid">
+        <path d="M40 106 Q40 56 120 56 Q200 56 200 106 Z" fill="#e0913f" stroke="#1f1b4d" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M70 62v44M170 62v44" stroke="#1f1b4d" stroke-width="3"/>
+      </g>
+    </svg>`,
+
   phoneShell: inner => `<div class="phone-shell"><div class="phone-status" aria-hidden="true"><span>9:41</span><span class="ps-right">${ART.icon('signal')}<i class="battery"></i></span></div><div class="phone-notch"></div>${inner}<div class="phone-home" aria-hidden="true"></div></div>`,
 };
 
