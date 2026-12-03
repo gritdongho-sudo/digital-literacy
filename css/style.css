@@ -1273,3 +1273,75 @@ html, body { overflow-x: clip; }
 }
 .toast { top: auto; bottom: 26px; }
 @media (max-width: 720px) { .pb-segs li span::after { font-size: 12px; color: inherit; } .pb-segs li.done span::after { color: #fff; } }
+
+/* ===================== v12: UI UX Pro Max 반영 =====================
+   교육, 퀴즈 게임 추천 스타일: 클레이모피즘 + 블록형 + 마이크로 인터랙션 */
+:root {
+  --press: transform .2s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s ease-out;
+  --clay-hi: inset 0 3px 0 rgba(255, 255, 255, .45);
+  --clay-lo: inset 0 -4px 0 rgba(31, 27, 77, .14);
+}
+html { scroll-padding-top: 130px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 말랑한 점토 질감: 잉크 테두리 + 아래 그림자 + 안쪽 빛과 그늘 */
+.btn, .chip, .opt, .dz-card, .blank, .part, .level, .clue-card, .pb-segs li.done, .powers div, .ct-powers li { transition: var(--press); }
+.btn { box-shadow: var(--hard-sm), var(--clay-hi), var(--clay-lo); }
+.btn:hover:not(:disabled) { box-shadow: 0 5px 0 var(--ink), var(--clay-hi), var(--clay-lo); }
+.btn.primary, .btn.trust, .btn.safe, .btn.rh-a, .btn.doubt, .btn.block, .btn.rh-b, .btn.stamp-btn, .btn.light { box-shadow: var(--hard-sm), inset 0 3px 0 rgba(255,255,255,.3), inset 0 -5px 0 rgba(0,0,0,.18); }
+.chip, .opt, .dz-card, .mission-card, .tour-row, .swipe-card { box-shadow: 0 5px 0 var(--ink), var(--clay-lo); }
+.opt { box-shadow: 0 3px 0 #c9cfe4, var(--clay-lo); }
+.opt.on { box-shadow: 0 3px 0 var(--ink), var(--clay-lo); }
+
+/* 누르면 쏙: 모든 누를 수 있는 것에 눌림 반응 (자리 이동 없이 크기만) */
+.btn:active:not(:disabled), .chip:active:not(:disabled), .opt:active:not(:disabled), .dz-card:active:not(:disabled),
+.blank:active, .part:active:not(:disabled), .station:active .island, .col-slot.open:active, .flip:active .flip-in, .set-row:active, .hs:active, .ft-link:active {
+  transform: scale(.95);
+}
+.btn:active:not(:disabled) { box-shadow: 0 1px 0 var(--ink), var(--clay-lo); }
+
+/* 터치 영역 44px 이상 */
+.btn.small, .nav-back, #mute { min-height: 44px; }
+.ft-link { min-height: 44px; }
+.blank { min-height: 44px; }
+.part { min-height: 44px; padding: 6px 4px; }
+.set-row { cursor: pointer; min-height: 52px; }
+.chip { min-height: 44px; }
+
+/* 색만으로 구분하지 않기: 정답과 오답에 글자 표시 */
+.opt.right::after, .opt.wrong::after, .chip.right::after, .chip.wrong::after, .slot.right em::after, .slot.wrong em::after {
+  margin-left: auto; flex: none; font-size: 12px; font-weight: 800; border: 2px solid currentColor; border-radius: 99px; padding: 0 8px; line-height: 1.6;
+}
+.opt.right::after, .chip.right::after, .slot.right em::after { content: "정답"; color: var(--ok-strong); }
+.opt.wrong::after { content: "내 선택"; color: var(--no-strong); }
+.chip.wrong::after, .slot.wrong em::after { content: "다시 보기"; color: var(--no-strong); }
+.chip.right, .chip.wrong { display: inline-flex; align-items: center; gap: 8px; }
+.slot.right em::after, .slot.wrong em::after { margin-left: 8px; }
+.set-row.right::after, .set-row.wrong::after { font-size: 12px; font-weight: 800; }
+.set-row.right::after { content: "맞음"; color: var(--ok-strong); }
+.set-row.wrong::after { content: "다시"; color: var(--no-strong); }
+.set-row { gap: 10px; }
+.hs.found::after, .hs.right::after { content: " (단서)"; font-size: .8em; font-weight: 800; color: var(--ok-strong); }
+
+/* 아이폰 노치, 홈 표시줄 안전 영역 */
+.topbar { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.toast { bottom: calc(26px + env(safe-area-inset-bottom)); }
+.site-footer { padding-bottom: calc(26px + env(safe-area-inset-bottom)); }
+main { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+
+/* 축하 순간: 진행 막대가 차오를 때 반짝 */
+.pb-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 60%, rgba(255,255,255,.55) 80%, transparent); transform: translateX(-100%); animation: pbshine 2.4s ease-in-out infinite; }
+@keyframes pbshine { 60%, 100% { transform: translateX(100%); } }
+
+/* 가로 휴대폰: 상태바와 머리줄을 얇게 */
+@media (max-height: 500px) and (orientation: landscape) {
+  .topbar { position: static; }
+  .top-row { padding: 6px 16px; }
+  .progressbar { padding: 4px 16px 6px; }
+
+}
+@media (prefers-reduced-motion: reduce) { .pb-fill::after { display: none; } }
+.logo { min-height: 44px; }
+.chip.right, .chip.wrong { flex-wrap: wrap; justify-content: center; }
+.chip.right::after, .chip.wrong::after { margin-left: 0; }
+@media (max-width: 520px) { .bins { grid-template-columns: 1fr; } .bin { min-height: 90px; } }

@@ -12,9 +12,10 @@ const SFX = (() => {
       o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
     } catch (e) { /* 소리 재생 불가 환경 */ }
   };
+  const buzz = p => { if (!muted && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) { /* 진동 미지원 */ } } };
   return {
-    good() { tone(660, 0.12); tone(990, 0.18, 'sine', 0.09); },
-    bad() { tone(180, 0.28, 'square', 0, 0.06); },
+    good() { tone(660, 0.12); tone(990, 0.18, 'sine', 0.09); buzz(12); },
+    bad() { tone(180, 0.28, 'square', 0, 0.06); buzz([30, 40, 30]); },
     win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', i * 0.12)); },
     tick() { tone(520, 0.05, 'sine', 0, 0.04); },
     toggle() { muted = !muted; try { localStorage.setItem('dl-mute', muted ? '1' : '0'); } catch (e) { /* */ } return muted; },
@@ -38,17 +39,18 @@ function toast(el, html, kind = '') {
   document.querySelectorAll('.toast').forEach(x => x.remove());
   const t = document.createElement('div');
   t.className = 'toast ' + kind;
+  t.setAttribute('role', 'status');
   t.innerHTML = html;
   document.body.appendChild(t);
   setTimeout(() => t.classList.add('out'), 2200);
   setTimeout(() => t.remove(), 2700);
 }
 
-const hearts = (n, max) => Array.from({ length: max }, (_, i) => `<span class="heart ${i < n ? '' : 'lost'}"></span>`).join('');
+const hearts = (n, max) => `<span class="sr-only">남은 하트 ${n}개</span>` + Array.from({ length: max }, (_, i) => `<span class="heart ${i < n ? '' : 'lost'}" aria-hidden="true"></span>`).join('');
 
 // 선택형 질문 (여러 게임에서 마무리 질문으로 사용)
 function askChoice(box, q, options, answer, explain, cb) {
-  box.innerHTML = `<h4 class="q-text">${q}</h4><div class="options">${options.map((o, i) => `<button class="opt" data-i="${i}"><span class="mark"></span>${o}</button>`).join('')}</div><div class="fb-slot"></div>`;
+  box.innerHTML = `<h4 class="q-text">${q}</h4><div class="options">${options.map((o, i) => `<button class="opt" data-i="${i}"><span class="mark"></span>${o}</button>`).join('')}</div><div class="fb-slot" aria-live="polite"></div>`;
   box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
     const i = Number(b.dataset.i), ok = i === answer;
     box.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (Number(x.dataset.i) === answer) x.classList.add('right'); });
@@ -76,7 +78,7 @@ const GAMES = {
         <div class="swipe-hint right">믿을 만해요</div>
       </div>
       <div class="swipe-btns"><button class="btn doubt big" id="sw-doubt">의심돼요</button><button class="btn trust big" id="sw-trust">믿을 만해요</button></div>
-      <div id="sw-fb"></div>`;
+      <div id="sw-fb" aria-live="polite"></div>`;
     const stack = el.querySelector('#sw-stack'), fb = el.querySelector('#sw-fb');
 
     const show = () => {
@@ -282,7 +284,7 @@ const GAMES = {
       <div class="chips" id="b-pool">${shuffle(r.items).map(it => `<button class="chip" draggable="true" data-id="${it.id}">${it.text}</button>`).join('')}</div>
       <div class="bins">${r.bins.map(b => `<div class="bin" data-bin="${b.id}"><div class="bin-label">${b.label}</div><div class="bin-items"></div></div>`).join('')}</div>
       <div class="actions center"><button class="btn primary big" id="b-check" disabled>채점하기</button></div>
-      <div id="b-fb"></div>`;
+      <div id="b-fb" aria-live="polite"></div>`;
     const pool = el.querySelector('#b-pool'), check = el.querySelector('#b-check');
     let locked = false;
     const move = (chip, binEl) => {
@@ -423,10 +425,12 @@ const GAMES = {
       ${ART.phoneShell(`<div class="settings"><div class="set-head">설정 및 개인정보</div>
         ${r.items.map(it => `<div class="set-row" data-id="${it.id}"><span>${it.label}</span><button class="switch ${it.start ? 'on' : ''}" aria-pressed="${it.start}" aria-label="${it.label}"></button></div>`).join('')}
         <button class="btn primary" id="set-save">저장</button></div>`)}
-      <div id="set-fb"></div>`;
+      <div id="set-fb" aria-live="polite"></div>`;
     el.querySelectorAll('.set-row').forEach(row => {
       const sw = row.querySelector('.switch'), id = row.dataset.id;
-      sw.onclick = () => { st[id] = !st[id]; sw.classList.toggle('on', st[id]); sw.setAttribute('aria-pressed', st[id]); SFX.tick(); };
+      const flip = () => { if (sw.disabled) return; st[id] = !st[id]; sw.classList.toggle('on', st[id]); sw.setAttribute('aria-pressed', st[id]); SFX.tick(); };
+      sw.onclick = e => { e.stopPropagation(); flip(); };
+      row.onclick = flip;
     });
     el.querySelector('#set-save').onclick = () => {
       let score = 0;
@@ -458,7 +462,7 @@ const GAMES = {
         <div class="belt-floor"></div>
       </div>
       <div class="actions center"><button class="btn primary big" id="cv-start">컨베이어 작동!</button><button class="btn stamp-btn big" id="cv-hit" disabled>가짜 도장 쾅! <kbd>Space</kbd></button></div>
-      <div id="cv-fb"></div>`;
+      <div id="cv-fb" aria-live="polite"></div>`;
     const belt = el.querySelector('#cv-belt'), cards = [...el.querySelectorAll('.belt-card')];
     const zone = () => { const z = belt.querySelector('.belt-zone'); return [z.offsetLeft, z.offsetLeft + z.offsetWidth]; };
     const xOf = i => x0 + i * gap;
@@ -539,7 +543,7 @@ const GAMES = {
         <button class="btn rh-b big" data-v="b" disabled>${r.labels[1]} <kbd>→</kbd></button>
       </div>
       <div class="actions center"><button class="btn primary big" id="rh-start">시작!</button></div>
-      <div id="rh-fb"></div>`;
+      <div id="rh-fb" aria-live="polite"></div>`;
     const els = [...el.querySelectorAll('.rh-note')], judge = el.querySelector('#rh-j');
     const hitT = i => 1 + i * every + travel;
     const pop = (t, kind) => { judge.textContent = t; judge.className = 'rh-judge show ' + kind; };
@@ -623,7 +627,7 @@ const GAMES = {
           <div class="dz-scene" id="dz-scene"></div>
         </div>
         <div class="dz-choices" id="dz-choices"></div>
-        <div id="dz-after"></div>
+        <div id="dz-after" aria-live="polite"></div>
       </div>`;
     Sea.mount(el.querySelector('#dz-stage'), r.palette || {});
     const stage = el.querySelector('#dz-stage'), scene = el.querySelector('#dz-scene'), box = el.querySelector('#dz-choices'), after = el.querySelector('#dz-after');
@@ -708,7 +712,7 @@ const GAMES = {
           <div class="ar-screen" id="ar-screen"><div class="ar-ready"><b>준비됐나요?</b><p>문자 ${msgs.length}통이 도착해요</p><button class="btn primary big" id="ar-start">시작!</button></div></div>
           <div class="ar-btns"><button class="btn safe big" id="ar-safe" disabled>안전</button><button class="btn block big" id="ar-block" disabled>차단·신고</button></div>`)}
       </div>
-      <div id="ar-fb"></div>`;
+      <div id="ar-fb" aria-live="polite"></div>`;
     const screen = el.querySelector('#ar-screen'), fb = el.querySelector('#ar-fb'), bar = el.querySelector('#ar-t');
     const btns = [el.querySelector('#ar-safe'), el.querySelector('#ar-block')];
     const showMsg = () => {
@@ -865,7 +869,7 @@ const GAMES = {
         <div class="slots" id="o-slots">${r.steps.map((_, i) => `<div class="slot" data-i="${i}"><span>${i + 1}</span><em></em></div>`).join('')}</div>
         <div class="chips" id="o-pool">${cards.map((c, i) => `<button class="chip" data-i="${i}">${c.t}</button>`).join('')}</div>
         <div class="actions center"><button class="btn ghost" id="o-reset">다시 놓기</button><button class="btn primary big" id="o-check" disabled>확인</button></div>
-        <div id="o-fb"></div>
+        <div id="o-fb" aria-live="polite"></div>
       </div>`;
     const render = () => {
       el.querySelectorAll('.slot').forEach((s, i) => { s.querySelector('em').textContent = seq[i] !== undefined ? cards[seq[i]].t : ''; s.classList.toggle('filled', seq[i] !== undefined); });
