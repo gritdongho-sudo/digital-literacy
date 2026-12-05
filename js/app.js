@@ -152,17 +152,24 @@ function renderStart() {
       <svg class="wave-edge" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q75 0 150 30 T300 30 T450 30 T600 30 T750 30 T900 30 T1050 30 T1200 30 V60 H0 Z"/></svg>
     </section>
 
-    <section class="tour">
-      <h2 class="sec-title">네 개의 섬, 네 가지 힘</h2>
-      ${MISSIONS.map((m, i) => `
-        <article class="tour-row reveal ${i % 2 ? 'alt' : ''}" style="--c:${m.color};--cs:${m.deep}">
-          <div class="tour-art">${ART.island(m.id, m.color)}</div>
-          <div class="tour-text">
-            <h3>${m.title}</h3>
-            <p>${m.intro}</p>
-            <ul class="game-tags">${m.rounds.map(r => `<li>${r.title}</li>`).join('')}</ul>
-          </div>
-        </article>`).join('')}
+    <section class="voyage" id="voyage" aria-labelledby="voyage-title">
+      <div class="voyage__pin">
+        <div class="vg-head">
+          <h2 id="voyage-title" class="sec-title">보물까지 가는 뱃길</h2>
+          <p class="vg-readout" aria-live="off">찾은 지도 조각 <b class="vg-count">0</b> / 4</p>
+        </div>
+        <div class="vg-map">
+          <svg class="vg-svg" viewBox="0 0 1000 560" role="img" aria-label="출발 섬에서 네 섬을 지나 보물섬까지 이어지는 뱃길">
+            <path class="vg-ghost" d="${VOYAGE.legs.join(' ')}"/>
+            ${VOYAGE.legs.map(d => `<path class="vg-leg" pathLength="1" d="${d}"/>`).join('')}
+            <g class="vg-rider"><path d="M-16 0 h32 l-6 9 h-20 z" fill="#c7772f" stroke="#1f1b4d" stroke-width="2.5" stroke-linejoin="round"/><path d="M-1 -2 v-22 l15 18 z" fill="#fff" stroke="#1f1b4d" stroke-width="2.5" stroke-linejoin="round"/></g>
+          </svg>
+          ${VOYAGE.stops.map((pt, i) => `<div class="vg-isl ${i === 0 ? 'on' : ''}" style="left:${pt[0] / 10}%;top:${pt[1] / 5.6}%">${ART.island(i === 0 ? 'start' : i === 5 ? 'goal' : MISSIONS[i - 1].id, i === 0 ? '#7bd389' : i === 5 ? '#ffd23f' : MISSIONS[i - 1].color)}</div>`).join('')}
+          <div class="vg-x" style="left:${VOYAGE.stops[5][0] / 10}%;top:${VOYAGE.stops[5][1] / 5.6}%" aria-hidden="true">X</div>
+        </div>
+        <div class="vg-step" aria-live="polite"><h3 class="vg-title"></h3><p class="vg-body"></p><ul class="game-tags vg-tags"></ul></div>
+        <ol class="vg-bars" aria-hidden="true">${VOYAGE.legs.map(() => '<li></li>').join('')}</ol>
+      </div>
     </section>
 
     <section class="how reveal">
@@ -218,6 +225,7 @@ function renderStart() {
   app.querySelector('.lh-copy a').onclick = e => { e.preventDefault(); document.getElementById('ticket').scrollIntoView({ behavior: 'smooth' }); form.school.focus({ preventScroll: true }); };
   revealOnScroll();
   parallax(document.getElementById('lh'));
+  voyage(document.getElementById('voyage'));
   form.onsubmit = e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -247,6 +255,83 @@ function parallax(hero) {
     hero.style.setProperty('--sy', Math.min(window.scrollY, 500));
   };
   window.addEventListener('scroll', onScroll, { passive: true });
+}
+
+
+/* ---------- 스크롤 엔진 (Scrolltide AI Studio 방식: rAF 하나, 섹션마다 진행률을 읽어 스타일을 씀) ---------- */
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const range = (v, a, b) => clamp01((v - a) / (b - a));
+const easeOutCubic = t => 1 - (1 - t) ** 3;
+const Scroll = (() => {
+  const subs = new Set();
+  let raf = 0;
+  const loop = () => { subs.forEach(fn => fn()); raf = subs.size ? requestAnimationFrame(loop) : 0; };
+  return {
+    // 고정된(sticky) 무대가 화면에 있는 동안, 진행률이 바뀔 때만 render(p) 실행
+    drive(section, render) {
+      let last = -1;
+      const fn = () => {
+        if (!section.isConnected) { subs.delete(fn); return; }
+        const r = section.getBoundingClientRect(), vh = innerHeight;
+        if (r.bottom < 0 || r.top > vh) return;
+        const p = clamp01(-r.top / Math.max(1, r.height - vh));
+        if (Math.abs(p - last) < 0.00005) return;
+        last = p;
+        render(p);
+      };
+      subs.add(fn);
+      if (!raf) raf = requestAnimationFrame(loop);
+    },
+  };
+})();
+
+// 0.06 ~ 0.92 구간에서 뱃길 다섯 구간이 차례로 그려짐 (출발, 섬 4개, 보물섬)
+const VOYAGE = {
+  stops: [[80, 455], [245, 170], [445, 405], [640, 150], [815, 395], [925, 150]],
+  window: [0.06, 0.92],
+};
+VOYAGE.legs = VOYAGE.stops.slice(1).map((p, i) => {
+  const q = VOYAGE.stops[i], dx = (p[0] - q[0]) * 0.55;
+  return `M${q[0]} ${q[1]} C${q[0] + dx} ${q[1]} ${p[0] - dx} ${p[1]} ${p[0]} ${p[1]}`;
+});
+
+function voyage(stage) {
+  if (!stage) return;
+  const legs = [...stage.querySelectorAll('.vg-leg')], isl = [...stage.querySelectorAll('.vg-isl')];
+  const rider = stage.querySelector('.vg-rider'), count = stage.querySelector('.vg-count');
+  const bars = [...stage.querySelectorAll('.vg-bars li')], x = stage.querySelector('.vg-x');
+  const title = stage.querySelector('.vg-title'), body = stage.querySelector('.vg-body'), tags = stage.querySelector('.vg-tags');
+  const STEPS = [
+    ...MISSIONS.map(m => ({ t: `${m.no} ${m.title}`, b: m.subtitle + '. 이 섬에서 보물지도 조각과 비밀번호 힌트 한 단어를 찾아요.', g: m.rounds.map(r => r.title) })),
+    { t: '보물섬', b: '지도 조각 4장을 맞추면 X 표시가 나타나요. 힌트 단어로 비밀 주문을 완성하면 보물 상자가 열려요.', g: ['보물지도 맞추기', '비밀 주문', '보물 증서'] },
+  ];
+  let current = -1;
+  Scroll.drive(stage, p => {
+    const u = range(p, ...VOYAGE.window) * legs.length;
+    const active = Math.min(legs.length - 1, Math.max(0, Math.floor(u)));
+    let reached = 0;
+    legs.forEach((path, i) => {
+      const k = easeOutCubic(clamp01(u - i));
+      path.style.strokeDashoffset = String(1 - k);
+      if (i === active) {
+        const pt = path.getPointAtLength(path.getTotalLength() * k);
+        rider.setAttribute('transform', `translate(${pt.x} ${pt.y - 6})`);
+      }
+      const on = k > 0.97;
+      isl[i + 1].classList.toggle('on', on);
+      bars[i].classList.toggle('on', i <= active);
+      if (on && i < 4) reached++;
+    });
+    count.textContent = reached;
+    x.classList.toggle('on', u >= legs.length - 0.03);
+    if (active !== current) {
+      current = active;
+      const st = STEPS[active];
+      title.textContent = st.t;
+      body.textContent = st.b;
+      tags.innerHTML = st.g.map(g => `<li>${g}</li>`).join('');
+    }
+  });
 }
 
 /* ---------- 2. 탐험 지도 ---------- */

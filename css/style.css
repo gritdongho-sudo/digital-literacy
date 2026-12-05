@@ -1345,3 +1345,38 @@ main { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20
 .chip.right, .chip.wrong { flex-wrap: wrap; justify-content: center; }
 .chip.right::after, .chip.wrong::after { margin-left: 0; }
 @media (max-width: 520px) { .bins { grid-template-columns: 1fr; } .bin { min-height: 90px; } }
+
+/* ===================== v13: Scrolltide 방식 스크롤 장면 (뱃길이 스스로 그려짐) ===================== */
+.voyage { position: relative; height: 420svh; max-width: none !important; padding: 0 !important; }
+.voyage__pin { position: sticky; top: 0; height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 96px max(20px, calc((100vw - 1100px) / 2)) 22px; }
+.vg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.vg-head .sec-title { margin: 0; text-align: left; }
+.vg-readout { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vg-readout b { font-family: var(--font-display); font-weight: 400; font-size: 30px; color: var(--no-strong); }
+.vg-map { position: relative; width: 100%; max-height: 100%; aspect-ratio: 1000 / 560; margin: 0 auto; border: 3px solid var(--ink); border-radius: 28px; box-shadow: 0 7px 0 var(--ink); overflow: hidden;
+  background: radial-gradient(ellipse 70px 8px at 22% 30%, rgba(255,255,255,.5), transparent 70%), radial-gradient(ellipse 80px 9px at 68% 72%, rgba(255,255,255,.45), transparent 70%), radial-gradient(ellipse at 50% 50%, #5cc8f5, #2f9fe0 78%); }
+.vg-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+.vg-ghost { fill: none; stroke: #fff; stroke-opacity: .35; stroke-width: 3; stroke-dasharray: 2 12; stroke-linecap: round; }
+.vg-leg { fill: none; stroke: #d6284a; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.vg-isl { position: absolute; width: 15%; transform: translate(-50%, -58%) scale(.72); filter: grayscale(1) opacity(.55); z-index: 1; transition: transform .6s cubic-bezier(.34, 1.56, .64, 1), filter .4s; }
+.vg-isl.on { transform: translate(-50%, -58%) scale(1); filter: none; }
+.vg-isl .island { width: 100%; height: auto; display: block; }
+.vg-x { position: absolute; transform: translate(-50%, -50%) scale(2.4) rotate(-12deg); font-family: var(--font-display); font-size: clamp(28px, 4vw, 52px); color: #d6284a; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; opacity: 0; z-index: 3; transition: transform .5s cubic-bezier(.34, 1.56, .64, 1), opacity .2s; pointer-events: none; }
+.vg-x.on { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-12deg); }
+.vg-step { min-height: 7.5em; }
+.vg-step h3 { font-size: clamp(22px, 3vw, 30px); margin: 0 0 4px; }
+.vg-step p { margin: 0 0 8px; max-width: 44em; }
+.vg-tags li { background: #fff; }
+.vg-bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.vg-bars li { height: 6px; border-radius: 99px; background: rgba(31,27,77,.18); }
+.vg-bars li.on { background: #d6284a; }
+@media (max-width: 720px) {
+  .voyage { height: 460svh; }
+  .voyage__pin { padding: 86px 14px 16px; gap: 8px; }
+  .vg-head .sec-title { font-size: 26px; }
+  .vg-map { border-radius: 18px; }
+  .vg-isl { width: 20%; }
+  .vg-step { min-height: 9.5em; font-size: 14px; }
+  .vg-step h3 { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { .vg-isl, .vg-x { transition: none; } }
