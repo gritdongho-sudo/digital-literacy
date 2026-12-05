@@ -632,3 +632,17 @@ const SCENARIOS = {
   },
 };
 MISSIONS.forEach(m => { if (SCENARIOS[m.id]) m.rounds.push(SCENARIOS[m.id]); });
+
+// 섬마다 4라운드로 짧게 (빠진 라운드의 게임 코드는 games.js에 그대로 있음)
+const KEEP_ROUNDS = { news: [1, 2, 3, 5], footprint: [0, 1, 2, 5], phishing: [0, 1, 2, 4], ai: [1, 2, 3, 4] };
+const TRIM = { conveyor: 7, rhythm: 8, arcade: 8, url: 3, bins: 6 };
+MISSIONS.forEach(m => {
+  m.rounds = KEEP_ROUNDS[m.id].map(i => m.rounds[i]);
+  m.rounds.forEach(r => {
+    const n = TRIM[r.type];
+    if (!n) return;
+    if (r.items && r.items.length > n) r.items = r.items.slice(0, n);
+    if (r.notes && r.notes.length > n) r.notes = r.notes.slice(0, n);
+    if (r.messages && r.messages.length > n) r.messages = r.messages.slice(0, n);
+  });
+});

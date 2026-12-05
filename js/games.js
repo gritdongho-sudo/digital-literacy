@@ -55,11 +55,70 @@ function askChoice(box, q, options, answer, explain, cb) {
     const i = Number(b.dataset.i), ok = i === answer;
     box.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (Number(x.dataset.i) === answer) x.classList.add('right'); });
     if (!ok) b.classList.add('wrong');
-    ok ? SFX.good() : SFX.bad();
+    ok ? (SFX.good(), FX.good(b)) : (SFX.bad(), FX.bad(b), FX.shake(b));
     box.querySelector('.fb-slot').innerHTML = `<div class="feedback ${ok ? 'ok' : 'no'}"><b>${ok ? '정답!' : '아쉬워요!'}</b><p>${explain}</p></div>`;
     cb(ok);
   });
 }
+
+
+/* ---------- 손맛 효과: 파편, 떠오르는 글자, 흔들림, 누름 물결 ---------- */
+const FX = (() => {
+  const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  function burst(x, y, { color = '#12a36a', n = 12, text = '' } = {}) {
+    if (calm()) return;
+    const box = document.createElement('div');
+    box.className = 'fx-burst';
+    box.style.left = x + 'px'; box.style.top = y + 'px';
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.4, d = 36 + Math.random() * 38;
+      html += `<i style="--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d).toFixed(1)}px;background:${i % 3 ? color : '#ffd23f'}"></i>`;
+    }
+    if (text) html += `<b style="color:${color}">${text}</b>`;
+    box.innerHTML = html;
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 900);
+  }
+  function miss(x, y) {
+    if (calm()) return;
+    const m = document.createElement('div');
+    m.className = 'fx-miss'; m.textContent = 'X';
+    m.style.left = x + 'px'; m.style.top = y + 'px';
+    document.body.appendChild(m);
+    setTimeout(() => m.remove(), 800);
+  }
+  function shake(el) {
+    if (calm() || !el) return;
+    el.classList.remove('fx-shake'); void el.offsetWidth; el.classList.add('fx-shake');
+  }
+  function bounce(el) {
+    if (calm() || !el) return;
+    el.classList.remove('fx-bounce'); void el.offsetWidth; el.classList.add('fx-bounce');
+  }
+  // 요소를 다른 부모로 옮길 때 날아가듯 보이게 (FLIP)
+  function fly(el, move) {
+    const a = el.getBoundingClientRect();
+    move();
+    if (calm() || !el.animate) return;
+    const b = el.getBoundingClientRect();
+    el.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(1.06)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  }
+  const good = (el, text = '+1') => { const [x, y] = center(el); burst(x, y, { text }); };
+  const bad = el => { const [x, y] = center(el); miss(x, y); };
+  // 누를 때 물결
+  document.addEventListener('pointerdown', e => {
+    const t = e.target.closest('.btn, .opt, .chip, .dz-card, .part, .blank, .reply');
+    if (!t || t.disabled || calm()) return;
+    const r = t.getBoundingClientRect(), w = document.createElement('span');
+    w.className = 'fx-ripple';
+    w.style.left = (e.clientX - r.left) + 'px'; w.style.top = (e.clientY - r.top) + 'px';
+    t.appendChild(w);
+    setTimeout(() => w.remove(), 500);
+  }, { passive: true });
+  return { burst, miss, shake, bounce, fly, good, bad, center };
+})();
 
 /* ---------- 라운드 게임들 ----------
    각 게임은 (round, el, ctx)를 받고, 끝나면 ctx.done({score, max, wrong}, outroHtml)을 호출합니다. */
@@ -191,7 +250,7 @@ const GAMES = {
       const id = s.dataset.id;
       if (r.targets[id]) {
         if (found.has(id)) return;
-        found.add(id); mark(s, 'found'); SFX.good();
+        found.add(id); mark(s, 'found'); SFX.good(); FX.burst(e.clientX, e.clientY, { text: '단서!' });
         note(id, r.targets[id], 'found');
         el.querySelector('#h-n').textContent = found.size;
         ctx.progress(found.size / ids.length);
@@ -199,9 +258,10 @@ const GAMES = {
         if (found.size === ids.length) finish();
       } else if (r.decoys && r.decoys[id]) {
         if (missed.has(id)) return;
-        missed.add(id); mark(s, 'miss'); SFX.bad();
+        missed.add(id); mark(s, 'miss'); SFX.bad(); FX.miss(e.clientX, e.clientY); FX.shake(scene);
         lives--;
         el.querySelector('#h-l').innerHTML = hearts(lives, max);
+        FX.bounce(el.querySelector('#h-l'));
         toast(el, r.decoys[id], 'no');
         if (lives <= 0) { toast(el, '하트를 모두 잃었어요. 남은 단서를 공개할게요.', 'no'); finish(); }
       }
@@ -229,6 +289,7 @@ const GAMES = {
       if (ran) return;
       ran = true;
       photo.classList.remove('picked');
+      photo.classList.add('scanned');
       eng.classList.add('scanning');
       eng.innerHTML = `<div class="mini">${r.photo()}</div><b>검색 중...</b><div class="scanbar"></div>`;
       ctx.timeout(() => {
@@ -289,8 +350,8 @@ const GAMES = {
     let locked = false;
     const move = (chip, binEl) => {
       if (locked) return;
-      if (binEl) { binEl.querySelector('.bin-items').appendChild(chip); place[chip.dataset.id] = binEl.dataset.bin; }
-      else { pool.appendChild(chip); delete place[chip.dataset.id]; }
+      if (binEl) { FX.fly(chip, () => binEl.querySelector('.bin-items').appendChild(chip)); place[chip.dataset.id] = binEl.dataset.bin; FX.bounce(binEl); }
+      else { FX.fly(chip, () => pool.appendChild(chip)); delete place[chip.dataset.id]; }
       chip.classList.remove('sel'); sel = null; SFX.tick();
       check.disabled = Object.keys(place).length !== r.items.length;
       ctx.progress(Object.keys(place).length / r.items.length * .9);
@@ -324,6 +385,7 @@ const GAMES = {
       r.items.forEach(it => {
         const chip = el.querySelector(`.chip[data-id="${it.id}"]`), ok = place[it.id] === it.bin;
         chip.classList.add(ok ? 'right' : 'wrong');
+        chip.style.animationDelay = (r.items.indexOf(it) * 0.07) + 's';
         chip.disabled = true;
         if (ok) score++; else wrong.push(it.id);
       });
@@ -453,7 +515,7 @@ const GAMES = {
     const items = r.items, speed = [0, 120, 160, 210][ctx.level];
     const cardW = Math.round(Math.min(230, Math.max(150, (el.clientWidth || 600) * 0.44))), gap = cardW + 100;
     const res = {};
-    let x0 = 0, last = 0, running = false, score = 0;
+    let x0 = 0, last = 0, running = false, score = 0, speedUp = 1;
     el.innerHTML = `
       <div class="hud"><span>처리 <b id="cv-n">0</b> / ${items.length}</span><span class="combo" id="cv-msg"></span><span>점수 <b id="cv-s">0</b></span></div>
       <div class="belt" id="cv-belt">
@@ -477,13 +539,14 @@ const GAMES = {
       el.querySelector('#cv-s').textContent = score;
       el.querySelector('#cv-n').textContent = Object.keys(res).length;
       ctx.progress(Object.keys(res).length / items.length);
-      if (outcome === 'miss') { msg('가짜를 놓쳤어요!', 'bad'); SFX.bad(); }
+      if (outcome === 'miss') { msg('가짜를 놓쳤어요!', 'bad'); SFX.bad(); FX.shake(belt); }
+      speedUp *= 1.05;
       if (outcome === 'pass') { msg('진짜 뉴스 통과', 'good'); }
     };
     const frame = () => {
       const now = performance.now(), dt = (now - last) / 1000;
       last = now;
-      x0 -= speed * dt;
+      x0 -= speed * speedUp * dt;
       const [zl] = zone();
       cards.forEach((c, i) => {
         const x = xOf(i);
@@ -499,8 +562,8 @@ const GAMES = {
       belt.classList.remove('thump'); void belt.offsetWidth; belt.classList.add('thump');
       if (i < 0) { msg('헛도장!', 'bad'); SFX.tick(); return; }
       cards[i].querySelector('.stamp').textContent = '가짜';
-      if (items[i].fake) { settle(i, 'hit'); msg('정확해요! 쾅!', 'good'); SFX.good(); }
-      else { settle(i, 'wrongstamp'); msg('앗, 진짜 뉴스에 찍었어요', 'bad'); SFX.bad(); }
+      if (items[i].fake) { settle(i, 'hit'); msg('정확해요! 쾅!', 'good'); SFX.good(); FX.good(cards[i], '쾅!'); }
+      else { settle(i, 'wrongstamp'); msg('앗, 진짜 뉴스에 찍었어요', 'bad'); SFX.bad(); FX.bad(cards[i]); FX.shake(belt); }
     };
     const end = () => {
       running = false;
@@ -554,6 +617,9 @@ const GAMES = {
       if (ok) { score++; combo++; best = Math.max(best, combo); if (kind === 'perfect') perfect++; SFX.good(); }
       else { combo = 0; SFX.bad(); }
       els[i].classList.add(ok ? 'done-ok' : 'done-no');
+      const lane = el.querySelector('.rhythm');
+      lane.classList.remove('beat-good', 'beat-bad'); void lane.offsetWidth; lane.classList.add(ok ? 'beat-good' : 'beat-bad');
+      if (ok) { const lr = el.querySelector('.rh-line').getBoundingClientRect(); FX.burst(lr.left + lr.width / 2, lr.top, { n: kind === 'perfect' ? 16 : 9, color: kind === 'perfect' ? '#ffd23f' : '#4dffa0' }); }
       pop({ perfect: '완벽!', good: '좋아!', wrong: '반대예요!', miss: '놓침' }[kind], ok ? 'good' : 'bad');
       el.querySelector('#rh-s').textContent = score;
       el.querySelector('#rh-n').textContent = Object.keys(res).length;
@@ -661,6 +727,7 @@ const GAMES = {
     const choose = (n, c, card) => {
       box.querySelectorAll('.dz-card').forEach(b => { b.disabled = true; if (b !== card) b.classList.add('dim'); });
       card.classList.add('picked', c.tag);
+      c.tag === 'good' ? FX.good(card, '현명!') : c.tag === 'bad' ? FX.bad(card) : null;
       Object.entries(c.effects || {}).forEach(([id, d], k) => ctx.timeout(() => setMeter(id, d), 150 + k * 180));
       c.tag === 'good' ? SFX.good() : c.tag === 'bad' ? SFX.bad() : SFX.tick();
       stage.classList.remove('flash-good', 'flash-bad');
@@ -720,6 +787,7 @@ const GAMES = {
       const m = msgs[i];
       locked = false;
       btns.forEach(b => b.disabled = false);
+      FX.bounce(el.querySelector('.phone-shell'));
       screen.innerHTML = `<div class="ar-count">${i + 1} / ${msgs.length}</div><div class="ar-msg"><div class="sms-head"><div class="sms-av">${m.from[0]}</div><b>${m.from}</b></div><div class="bubble">${linkify(m.text)}</div></div>`;
       SFX.tick();
       left = limit;
@@ -747,12 +815,13 @@ const GAMES = {
       const msgEl = screen.querySelector('.ar-msg');
       if (ok) {
         score++; combo++; SFX.good();
+        FX.good(btns[choice === 'safe' ? 0 : 1], m.answer === 'block' ? '차단!' : '안전!');
         msgEl.classList.add(m.answer === 'block' ? 'blocked' : 'safe');
         el.querySelector('#ar-s').textContent = score;
         el.querySelector('#ar-c').textContent = combo >= 3 ? `${combo} 콤보!` : '';
         ctx.timeout(next, 650);
       } else {
-        combo = 0; lives--; SFX.bad();
+        combo = 0; lives--; SFX.bad(); FX.shake(el.querySelector('.phone-shell'));
         el.querySelector('#ar-c').textContent = '';
         el.querySelector('#ar-l').innerHTML = hearts(lives, max);
         msgEl.classList.add('shake');
@@ -806,7 +875,9 @@ const GAMES = {
           const c = s.choices[Number(b.dataset.i)];
           ch.innerHTML = '';
           add('me', c.text);
-          if (c.good) { good++; SFX.good(); } else { wrong.push('step' + (step + 1)); SFX.bad(); }
+          const shell = el.querySelector('.phone-shell');
+          shell.classList.remove('glow-good', 'glow-bad'); void shell.offsetWidth; shell.classList.add(c.good ? 'glow-good' : 'glow-bad');
+          if (c.good) { good++; SFX.good(); } else { wrong.push('step' + (step + 1)); SFX.bad(); FX.shake(shell); }
           ctx.progress((step + 1) / r.steps.length);
           log.insertAdjacentHTML('beforeend', `<div class="coach ${c.good ? 'ok' : 'no'}">${ART.mascot(28)}<span>${c.note}</span></div>`);
           log.scrollTop = log.scrollHeight;
@@ -844,13 +915,15 @@ const GAMES = {
       box.querySelectorAll('.part').forEach(b => b.onclick = () => {
         const ok = Number(b.dataset.i) === it.owner;
         box.querySelectorAll('.part').forEach(x => { x.disabled = true; if (Number(x.dataset.i) === it.owner) x.classList.add('owner'); });
-        if (!ok) { b.classList.add('wrong'); miss = true; SFX.bad(); } else { score++; SFX.good(); }
+        if (!ok) { b.classList.add('wrong'); miss = true; SFX.bad(); FX.bad(b); } else { score++; SFX.good(); FX.good(b, '찾았다!'); }
+        box.querySelector('.addr-bar').classList.add('focus');
         box.querySelector('.u-step').innerHTML = `진짜 주인은 <b>${it.parts[it.owner].replace(/^\.|\.$/g, '')}</b> ${ok ? '맞혔어요!' : '이에요.'}`;
         box.querySelector('#u-2').innerHTML = `<p class="u-step">2단계: 공식 새봄은행 사이트일까요?</p><div class="actions left"><button class="btn" data-v="1">공식 사이트예요</button><button class="btn" data-v="0">가짜예요</button></div><div class="u-fb"></div>`;
         box.querySelectorAll('[data-v]').forEach(v => v.onclick = () => {
           const ok2 = (v.dataset.v === '1') === it.isOfficial;
           box.querySelectorAll('[data-v]').forEach(x => x.disabled = true);
-          ok2 ? (score++, SFX.good()) : (miss = true, SFX.bad());
+          ok2 ? (score++, SFX.good(), FX.good(v)) : (miss = true, SFX.bad(), FX.bad(v));
+          box.querySelector('.addr-bar').insertAdjacentHTML('beforeend', `<span class="url-stamp ${it.isOfficial ? 'real' : 'fake'}">${it.isOfficial ? '공식' : '가짜'}</span>`);
           if (miss) wrong.push(it.id);
           ctx.progress((k + 1) / r.items.length);
           box.querySelector('.u-fb').innerHTML = `<div class="feedback ${ok2 ? 'ok' : 'no'}"><b>${it.isOfficial ? '공식 사이트' : '가짜 사이트'}</b><p>${it.explain}</p><div class="actions"><button class="btn primary" id="u-next">${k + 1 < r.items.length ? '다음 주소' : '결과 보기'}</button></div></div>`;

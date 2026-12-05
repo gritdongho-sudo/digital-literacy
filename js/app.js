@@ -78,6 +78,7 @@ function header() {
 }
 
 function show(html, opts = {}) {
+  document.querySelectorAll('.toast, .fx-burst, .fx-miss').forEach(t => t.remove());
   app.innerHTML = html;
   header();
   document.getElementById('site-footer').hidden = !opts.footer;

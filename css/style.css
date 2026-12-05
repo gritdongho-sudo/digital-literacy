@@ -1431,3 +1431,68 @@ button, a, .hs, .spot, .chip, .opt, .switch { touch-action: manipulation; -webki
   .dz-ct { font-size: 15px; }
 
 }
+
+/* ===================== v15: 게임 손맛 효과 ===================== */
+.btn, .opt, .chip, .dz-card, .part, .blank, .reply { position: relative; overflow: hidden; }
+.fx-ripple { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(255,255,255,.55); pointer-events: none; animation: ripple .5s ease-out forwards; }
+.opt .fx-ripple, .chip .fx-ripple, .blank .fx-ripple, .part .fx-ripple, .btn.ghost .fx-ripple, .reply .fx-ripple, .dz-card .fx-ripple { background: rgba(47,85,224,.22); }
+@keyframes ripple { to { transform: scale(24); opacity: 0; } }
+.fx-burst { position: fixed; z-index: 120; pointer-events: none; width: 0; height: 0; }
+.fx-burst i { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 3px; border: 1.5px solid var(--ink); animation: shard .75s cubic-bezier(.16, 1, .3, 1) forwards; }
+@keyframes shard { 0% { transform: translate(0, 0) scale(.4) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(200deg); opacity: 0; } }
+.fx-burst b { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-family: var(--font-display); font-weight: 400; font-size: 26px; white-space: nowrap; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; animation: floatup .85s cubic-bezier(.16, 1, .3, 1) forwards; }
+@keyframes floatup { 0% { transform: translate(-50%, -30%) scale(.6); opacity: 0; } 25% { opacity: 1; transform: translate(-50%, -90%) scale(1.15); } 100% { transform: translate(-50%, -190%) scale(1); opacity: 0; } }
+.fx-miss { position: fixed; z-index: 120; pointer-events: none; transform: translate(-50%, -50%); font-family: var(--font-display); font-size: 44px; color: var(--no-strong); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; animation: missmark .8s cubic-bezier(.34, 1.56, .64, 1) forwards; }
+@keyframes missmark { 0% { scale: 2; opacity: 0; } 25% { scale: 1; opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; scale: .9; } }
+.fx-shake { animation: fxshake .38s; }
+@keyframes fxshake { 20% { translate: -7px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 2px 0; } }
+.fx-bounce { animation: fxbounce .4s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes fxbounce { 40% { scale: 1.06; } }
+
+/* 컨베이어: 도장 쾅, 카드가 눌렸다 튐 */
+.belt-card.hit { animation: cardhit .42s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes cardhit { 30% { scale: .88; rotate: -3deg; } 70% { scale: 1.08; } }
+.belt-card.miss { filter: grayscale(.6); }
+.belt-card.pass { animation: cardpass .5s; }
+@keyframes cardpass { 50% { scale: 1.05; } }
+
+/* 리듬: 판정선 번쩍, 맞힌 음표 터짐 */
+.rhythm.beat-good .rh-line { animation: linebeat .3s; }
+.rhythm.beat-bad { animation: lanebad .3s; }
+@keyframes linebeat { 50% { height: 14px; box-shadow: 0 0 40px var(--sun), 0 0 80px var(--sun); } }
+@keyframes lanebad { 50% { box-shadow: inset 0 0 0 999px rgba(255, 60, 90, .22); } }
+.rh-note.done-ok { animation: notepop .35s forwards; }
+@keyframes notepop { 50% { scale: 1.25; } 100% { scale: .9; } }
+
+/* 문자 방어전: 휴대폰이 진동하듯, 차단 도장 */
+.ar-msg { position: relative; }
+.ar-msg.blocked::after, .ar-msg.safe::after { position: absolute; right: 6px; top: 22px; font-family: var(--font-display); font-size: 20px; border: 3px solid currentColor; border-radius: 8px; padding: 0 8px; rotate: -10deg; animation: missmark .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+.ar-msg.blocked::after { content: "차단됨"; color: var(--no-strong); background: #fff; }
+.ar-msg.safe::after { content: "안전"; color: var(--ok-strong); background: #fff; }
+
+/* 사칭 채팅: 좋은 선택은 초록 빛, 위험한 선택은 붉은 빛 */
+.phone-shell.glow-good { animation: glowgood .9s; }
+.phone-shell.glow-bad { animation: glowbad .9s; }
+@keyframes glowgood { 30% { box-shadow: 0 0 0 6px #4dffa0, 0 12px 30px rgba(0,0,0,.18); } }
+@keyframes glowbad { 30% { box-shadow: 0 0 0 6px #ff6b85, 0 12px 30px rgba(0,0,0,.18); } }
+
+/* 주소 해부: 진짜 주인만 남기고 흐리게, 판정 도장 */
+.addr-bar { position: relative; }
+.addr-bar.focus .part:not(.owner):not(.wrong) { opacity: .35; transition: opacity .3s; }
+.part.owner { animation: fxbounce .4s cubic-bezier(.34, 1.56, .64, 1); }
+.url-stamp { position: absolute; right: 14px; top: 50%; translate: 0 -50%; rotate: -12deg; font-family: var(--font-display); font-size: 26px; border: 4px solid currentColor; border-radius: 10px; padding: 0 10px; background: #fff; animation: missmark .55s cubic-bezier(.34, 1.56, .64, 1) both; }
+.url-stamp.fake { color: var(--no-strong); } .url-stamp.real { color: var(--ok-strong); }
+
+/* 분류 보드: 채점 결과가 하나씩 톡톡 */
+.chip.right, .chip.wrong { animation: chippop .4s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes chippop { 0% { scale: .8; } 60% { scale: 1.08; } }
+
+/* 사진 검색기: 사진 위로 스캔 빛줄기 */
+.is-photo { position: relative; }
+.is-photo.scanned::after { content: ""; position: absolute; left: 0; right: 0; height: 30%; top: -30%; background: linear-gradient(180deg, transparent, rgba(77, 255, 160, .55), transparent); animation: scanbeam 1.5s ease-in-out 1 forwards; }
+@keyframes scanbeam { to { top: 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-burst, .fx-miss, .fx-ripple { display: none; }
+}
+@media (max-width: 720px) { .toast { font-size: 15px; padding: 8px 14px; max-width: calc(100% - 40px); width: max-content; line-height: 1.35; } }
