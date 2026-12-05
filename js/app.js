@@ -834,6 +834,13 @@ async function renderCert() {
         <p id="mailMsg" class="hint"></p>
       </form>` : ''}
     </section>`, { back: toMap, progress: 'journey' });
+  const fitCert = () => {
+    const wrap = app.querySelector('.cert-wrap'), cert = app.querySelector('.certificate');
+    if (!wrap || !cert) return window.removeEventListener('resize', fitCert);
+    cert.style.zoom = Math.min(1, wrap.clientWidth / 760);
+  };
+  fitCert();
+  window.addEventListener('resize', fitCert);
   document.getElementById('print').onclick = () => window.print();
 
   const form = document.getElementById('mailForm');

@@ -1380,3 +1380,54 @@ main { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20
   .vg-step h3 { font-size: 21px; }
 }
 @media (prefers-reduced-motion: reduce) { .vg-isl, .vg-x { transition: none; } }
+
+/* ===================== v14: 휴대폰 최적화 ===================== */
+button, a, .hs, .spot, .chip, .opt, .switch { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (hover: none) { kbd { display: none; } }
+.lh-copy p { color: var(--ink); text-shadow: none; background: rgba(255,255,255,.82); border: 2px solid var(--ink); border-radius: 14px; padding: 10px 14px; display: inline-block; }
+.pan-hint { display: none; }
+.cert-wrap { overflow: visible; }
+.certificate { min-width: 760px; width: 760px; margin: 0 auto; }
+@media (min-width: 800px) { .certificate { width: 100%; } }
+@media print { .certificate { zoom: 1 !important; } }
+
+@media (max-width: 720px) {
+  /* 섬 화면 머리: 제목과 비법 카드 버튼을 한 줄로, 단계 알약은 상태바가 대신 */
+  .mission-head { flex-wrap: nowrap; margin-bottom: 12px; }
+  .mission-head .mh-title { flex: 1; flex-basis: auto; order: 0; font-size: 19px; min-width: 0; }
+  .mission-head [data-act="cards"] { order: 1; padding: 4px 10px; font-size: 13px; }
+  .mission-head .steps { display: none; }
+  .round-top h2, .round h2 { font-size: 24px; }
+  .guide.small .speech { font-size: 13.5px; }
+
+  /* 그림 단서 찾기: 그림을 크게, 옆으로 밀어서 보기 */
+  .hunt-scene.wide { overflow-x: auto; overscroll-behavior-x: contain; padding: 8px; }
+  .hunt-scene.wide .scene-svg { width: 680px; max-width: none; }
+  .pan-hint { display: block; margin: 6px 0 0; font-size: 13px; color: var(--sub); text-align: center; }
+
+  /* 컨베이어 */
+  .belt { height: 210px; }
+  .belt-card { height: 112px; padding: 8px 10px; }
+  .belt-card b { font-size: 14px; }
+  .stamp-btn { width: 100%; }
+
+  /* 첫 화면 */
+  .lh-copy p { font-size: 15px; }
+  .landing-hero { padding-bottom: 70px; }
+
+  /* 버튼 줄은 손가락 하나로 */
+  .actions .btn.big { flex: 1 1 auto; }
+  .swipe-btns .btn, .ar-btns .btn { flex: 1; }
+  .swipe-stack { height: 300px; }
+
+  /* 보물 증서 화면 */
+  .cert-tools { padding: 18px; }
+}
+@media (max-width: 380px) {
+  .top-right .xp-pill { padding: 4px 8px; }
+  .xp-bar { display: none; }
+  .flip { height: 170px; }
+  .front b { font-size: 21px; }
+  .dz-ct { font-size: 15px; }
+
+}
