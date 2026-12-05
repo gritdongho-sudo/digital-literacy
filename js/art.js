@@ -1,4 +1,11 @@
 // 직접 그린 SVG 일러스트. class="spot" data-id 요소는 게임에서 클릭 대상이 됩니다.
+
+/* 애니메이션 그림 장면: 그림 위에 % 좌표로 누르는 곳과 한글 글자를 얹음 */
+const pct = ([x, y, w, h]) => `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+const photoScene = (src, alt, spots, overlays = '') => `<div class="scene-photo"><img src="${src}" alt="${alt}" draggable="false">${overlays}${Object.entries(spots).map(([id, box]) => `<button type="button" class="spot" data-id="${id}" style="${pct(box)}" aria-label="그림 속 살펴볼 곳"></button>`).join('')}</div>`;
+const tag = (box, cls, html) => `<span class="ov ${cls}" style="${pct(box)}" aria-hidden="true">${html}</span>`;
+const ART_CLOCK13 = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#fdfcf6" stroke="#2c3b33" stroke-width="5"/>${[12,1,2,13,4,5,6,7,8,9,10,11].map((n,i)=>{const a=(i*30-90)*Math.PI/180;return `<text x="${50+36*Math.cos(a)}" y="${50+36*Math.sin(a)+5}" font-size="14" text-anchor="middle" font-family="Georgia,serif" fill="#2c3b33">${n}</text>`}).join('')}<g stroke="#2c3b33" stroke-linecap="round"><line x1="50" y1="50" x2="50" y2="24" stroke-width="4"/><line x1="50" y1="50" x2="70" y2="58" stroke-width="3"/><line x1="50" y1="50" x2="30" y2="66" stroke-width="2"/></g><circle cx="50" cy="50" r="3" fill="#2c3b33"/></svg>`;
+
 const ART = {
   mascot: (size = 64) => `
     <svg class="mascot" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
@@ -14,7 +21,12 @@ const ART = {
     </svg>`,
 
   // 발자국 미션: 공부 인증 셀카 속 방
-  room: () => `
+  room: () => photoScene('img/room.jpg', '하늘이의 공부 인증 사진', {
+    station: [8, 18, 24, 22], birthday: [41, 1, 14, 34], password: [42, 38, 9, 12], parcel: [0, 77, 24, 23], nametag: [71, 59, 11, 11],
+    poster: [55, 0, 18, 34], clock: [80, 0, 13, 19], plant: [24, 48, 7, 12],
+  }, tag([13, 24, 16, 6], 'ov-sign', '햇살역 2번 출구') + tag([44.5, 19, 9, 10], 'ov-bday', '<i></i>내 생일!') + tag([43.5, 41.5, 6.5, 6], 'ov-note', '비번<br>sky0312')
+     + tag([3, 81, 17, 9], 'ov-label', '받는 분: 김하늘<br>햇살아파트 102동 1204호') + tag([73, 63, 8, 4], 'ov-name', '김하늘')),
+  roomOld: () => `
     <svg viewBox="0 0 800 480" class="scene-svg" role="img" aria-label="하늘이의 방 사진">
       <rect width="800" height="480" fill="#f3e6d3"/>
       <rect y="360" width="800" height="120" fill="#c99b6d"/>
@@ -87,7 +99,8 @@ const ART = {
     </svg>`,
 
   // 뉴스 미션: 홍수 사진 (맥락 조작)
-  flood: () => `
+  flood: () => `<img class="scene-img" src="img/flood.jpg" alt="차가 반쯤 잠긴 홍수 난 거리" draggable="false">`,
+  floodOld: () => `
     <svg viewBox="0 0 400 240" class="photo-svg" role="img" aria-label="물에 잠긴 거리 사진">
       <rect width="400" height="240" fill="#8fa3b3"/>
       <rect x="10" y="40" width="80" height="140" fill="#6e7f8f"/><rect x="100" y="70" width="70" height="110" fill="#7d8e9e"/>
@@ -102,7 +115,8 @@ const ART = {
     </svg>`,
 
   // 뉴스 미션: 기사 자료 사진(관련 없는 일반 사진)
-  classroom: () => `
+  classroom: () => `<img class="scene-img" src="img/classroom.jpg" alt="교실에서 스마트폰을 보는 학생들" draggable="false">`,
+  classroomOld: () => `
     <svg viewBox="0 0 400 200" class="photo-svg" role="img" aria-label="교실에서 휴대폰을 보는 학생들">
       <rect width="400" height="200" fill="#e8eef5"/>
       <rect x="20" y="20" width="160" height="70" fill="#2f5a3b"/>
@@ -115,7 +129,11 @@ const ART = {
     </svg>`,
 
   // AI 미션: AI가 만든 공원 그림 (오류 찾기)
-  aiPark: () => `
+  aiPark: () => photoScene('img/park.jpg', 'AI가 만든 공원 풍경', {
+    hand: [16, 27, 13, 16], sign: [1, 46, 18, 17], clock: [56, 10, 13, 22], bench: [73, 57, 27, 33],
+    tree: [80, 8, 20, 45], cloud: [40, 0, 18, 12], bird: [69, 1, 12, 11], dog: [64, 57, 10, 15], lamp: [7, 3, 9, 40],
+  }, tag([57.5, 15, 10, 15], 'ov-clock', ART_CLOCK13)),
+  aiParkOld: () => `
     <svg viewBox="0 0 800 480" class="scene-svg" role="img" aria-label="AI가 만든 공원 그림">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#e6f6ff"/></linearGradient></defs>
       <rect width="800" height="480" fill="url(#sky)"/>

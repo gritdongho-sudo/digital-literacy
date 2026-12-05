@@ -206,7 +206,7 @@ const GAMES = {
     let lives = max, over = false;
     el.innerHTML = `
       <div class="hud"><span>찾은 단서 <b id="h-n">0</b> / ${ids.length}</span><span class="hearts" id="h-l">${hearts(lives, max)}</span></div>
-      <div class="hunt-scene ${r.scene.includes('scene-svg') ? 'wide' : ''}" id="h-scene">${r.scene}</div>${r.scene.includes('scene-svg') ? '<p class="pan-hint">그림을 옆으로 밀면 나머지 부분이 보여요</p>' : ''}
+      <div class="hunt-scene ${/scene-(svg|photo)/.test(r.scene) ? 'wide' : ''}" id="h-scene">${r.scene}</div>${/scene-(svg|photo)/.test(r.scene) ? '<p class="pan-hint">그림을 옆으로 밀면 나머지 부분이 보여요</p>' : ''}
       <div class="notes"><b>수사 노트</b><ol id="h-list"><li class="empty">단서를 찾으면 여기에 기록돼요.</li></ol></div>
       <div class="actions"><button class="btn ghost" id="h-give">더 못 찾겠어요 (정답 보기)</button></div>`;
     const scene = el.querySelector('#h-scene'), list = el.querySelector('#h-list');
