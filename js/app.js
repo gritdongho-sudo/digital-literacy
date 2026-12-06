@@ -150,6 +150,7 @@ function renderStart() {
         ${MISSIONS.map((m, i) => `<div class="lh-isl i${i}">${ART.island(m.id, m.color)}</div>`).join('')}
         <div class="lh-boat">${ART.mascot(84)}</div>
       </div>
+      <a class="scroll-cue" href="#voyage" aria-label="아래로 내려서 뱃길 보기"><span>아래로 내려보세요</span><i aria-hidden="true"></i></a>
       <svg class="wave-edge" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q75 0 150 30 T300 30 T450 30 T600 30 T750 30 T900 30 T1050 30 T1200 30 V60 H0 Z"/></svg>
     </section>
 
@@ -177,7 +178,7 @@ function renderStart() {
       <h2 class="sec-title">한 섬은 이렇게 진행돼요</h2>
       <ol class="how-steps">
         <li><b>비법 카드</b><span>카드를 뒤집으며 핵심 개념을 먼저 익혀요.</span></li>
-        <li><b>게임 라운드</b><span>타이밍, 퍼즐, 채팅 게임 4~5판에 도전해요.</span></li>
+        <li><b>게임 라운드</b><span>타이밍, 퍼즐, 채팅 게임 4판에 도전해요.</span></li>
         <li><b>생각 정리</b><span>배운 것을 내 생활과 연결해 글로 써요.</span></li>
         <li><b>지도 조각과 힌트</b><span>섬을 마치면 보물지도 조각과 비밀번호 힌트 한 단어를 얻어요.</span></li>
       </ol>
@@ -226,6 +227,7 @@ function renderStart() {
   app.querySelector('.lh-copy a').onclick = e => { e.preventDefault(); document.getElementById('ticket').scrollIntoView({ behavior: 'smooth' }); form.school.focus({ preventScroll: true }); };
   revealOnScroll();
   parallax(document.getElementById('lh'));
+  timeline(app.querySelector('.how'));
   voyage(document.getElementById('voyage'));
   form.onsubmit = e => {
     e.preventDefault();
@@ -248,6 +250,35 @@ function revealOnScroll() {
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 });
   els.forEach(e => io.observe(e));
 }
+
+/* 06 타임라인 확장: 내릴수록 단계 사이 선이 이어지고, 선이 닿은 단계가 켜짐 */
+function timeline(sec) {
+  const steps = [...sec.querySelectorAll('.how-steps li')];
+  if (reduceMotion()) { sec.style.setProperty('--tl', 1); steps.forEach(li => li.classList.add('lit')); return; }
+  let raf = 0;
+  const draw = () => {
+    raf = 0;
+    if (!sec.isConnected) return window.removeEventListener('scroll', onScroll);
+    const r = sec.getBoundingClientRect(), vh = innerHeight;
+    const p = clamp01((vh * 0.85 - r.top) / (r.height + vh * 0.25));
+    sec.style.setProperty('--tl', p.toFixed(3));
+    steps.forEach((li, i) => li.classList.toggle('lit', p >= i / steps.length + 0.02));
+  };
+  const onScroll = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  draw();
+}
+
+/* 03 맨 위로 버튼: 화면 두 장 넘게 내려가면 나타남 */
+(() => {
+  const b = document.createElement('button');
+  b.className = 'to-top no-print'; b.type = 'button'; b.setAttribute('aria-label', '맨 위로 가기');
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>맨 위로</span>';
+  b.onclick = () => window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+  document.body.appendChild(b);
+  let raf = 0;
+  addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; b.classList.toggle('show', scrollY > innerHeight * 1.6); }); }, { passive: true });
+})();
 
 function parallax(hero) {
   if (reduceMotion()) return;

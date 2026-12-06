@@ -1518,3 +1518,31 @@ button, a, .hs, .spot, .chip, .opt, .switch { touch-action: manipulation; -webki
 @media (max-width: 720px) {
   .hunt-scene.wide .scene-photo { width: 720px; max-width: none; }
 }
+
+/* ===================== v17: 스크롤 모션 (스크롤 유도, 맨 위로, 타임라인 확장, 마커 하이라이트) ===================== */
+/* 01 스크롤 유도 */
+.landing-hero { position: relative; }
+.landing-hero > .scroll-cue { position: absolute; left: 50%; bottom: 74px; translate: -50% 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; text-shadow: 0 1px 3px rgba(0,0,0,.4); opacity: calc(1 - var(--sy, 0) / 160); }
+.scroll-cue i { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); box-shadow: var(--hard-sm); display: grid; place-items: center; animation: cuebob 1.6s ease-in-out infinite; }
+.scroll-cue i::before { content: ""; width: 9px; height: 9px; border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); rotate: 45deg; translate: 0 -2px; }
+@keyframes cuebob { 50% { translate: 0 8px; } }
+/* 03 맨 위로 */
+.to-top { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 90; display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 16px 0 12px; border-radius: 999px; background: #fff; color: var(--ink); border: 3px solid var(--ink); box-shadow: var(--hard-sm); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; opacity: 0; translate: 0 20px; pointer-events: none; transition: opacity .25s, translate .3s cubic-bezier(.34, 1.56, .64, 1); }
+.to-top.show { opacity: 1; translate: 0 0; pointer-events: auto; }
+.to-top:active { translate: 2px 2px; box-shadow: none; }
+/* 06 타임라인 확장 */
+.how-steps::after { content: ""; position: absolute; left: 6%; top: 32px; height: 8px; width: calc(88% * var(--tl, 0)); background: var(--sun); border: 3px solid var(--ink); border-radius: 8px; z-index: 0; }
+.how-steps li::before { transition: scale .35s cubic-bezier(.34, 1.56, .64, 1), background .3s; background: #fff; }
+.how-steps li.lit::before { background: var(--sun); scale: 1.12; }
+.how-steps li b, .how-steps li span { transition: opacity .4s; }
+.how-steps li:not(.lit) b, .how-steps li:not(.lit) span { opacity: .45; }
+/* 05 마커 하이라이트: 비법 카드를 뒤집으면 핵심 낱말에 형광펜이 그어짐 */
+.flip .back p b { background: linear-gradient(transparent 55%, #ffe46b 55%, #ffe46b 92%, transparent 92%) no-repeat 0 0 / 0% 100%; transition: background-size .6s .45s ease-out; }
+.flip.on .back p b { background-size: 100% 100%; }
+@media (max-width: 720px) {
+  .how-steps::after { display: none; }
+  .scroll-cue { bottom: 56px; }
+  .to-top span { display: none; }
+  .to-top { padding: 0; width: 48px; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .scroll-cue i { animation: none; } }
