@@ -708,18 +708,31 @@ function renderTreasure() {
   if (!allDone()) return renderMap();
   const placed = [null, null, null, null];
   const tiles = shuffle(MISSIONS.map(m => m.clue.word));
-  // 2x2 지도 위 섬 중심 (조각 그림 기준 좌표)
   const X = MAP_X, route = MAP_ROUTE;
+  // 퍼즐: slot i 에 놓인 조각 번호 order[i], 뒤집힘 flip[i]. 정답은 order[i] === i && !flip[i]
+  let order, flip;
+  do {
+    order = shuffle([0, 1, 2, 3]);
+    flip = order.map(() => Math.random() < 0.5);
+  } while (order.filter((j, i) => j === i && !flip[i]).length > 1);
+  let sel = -1, solved = false;
+  const cell = j => `<img src="assets/cards/${MISSIONS[j].id}.webp" alt="" draggable="false">
+    <svg class="tcut" viewBox="${(j % 2) * 400} ${Math.floor(j / 2) * 500} 400 500" aria-hidden="true"><path d="${route}"/></svg>`;
   show(`
     <section class="treasure">
-      <h1 class="t-title">보물지도를 맞춰 보자</h1>
+      <h1 class="t-title">찾은 지도 조각 4장을 맞춰 보자</h1>
       <div class="tmap-wrap">
-        <div class="tmap" id="tmap">
-          ${MISSIONS.map((m, i) => `<img class="tpiece p${i}" style="--d:${i * 0.18}s" src="assets/cards/${m.id}.webp" alt="보물지도 조각 ${m.no}: ${m.title}">`).join('')}
-          <svg class="troute" viewBox="0 0 800 1000" aria-hidden="true">
-            <path d="${route}" pathLength="1"/>
-            <g class="tx" transform="translate(${X})"><path d="M-26 -26 L26 26 M26 -26 L-26 26"/></g>
-          </svg>
+        <div>
+          <p class="t-how">조각을 눌러 고르고 다른 조각을 누르면 <b>자리가 바뀌어요</b>. 고른 조각을 한 번 더 누르면 <b>거꾸로 뒤집혀요</b>. 빨간 점선이 끊기지 않게 이어 보세요.</p>
+          <div class="tmap puzzle" id="tmap" role="group" aria-label="보물지도 퍼즐">
+            ${order.map((j, i) => `<button type="button" class="tcell" data-slot="${i}"></button>`).join('')}
+            <svg class="troute" viewBox="0 0 800 1000" aria-hidden="true">
+              <path d="${route}" pathLength="1"/>
+              <g class="tx" transform="translate(${X})"><path d="M-26 -26 L26 26 M26 -26 L-26 26"/></g>
+            </svg>
+            <div class="tfound" style="left:${X[0] / 8}%;top:${X[1] / 10}%" aria-hidden="true">${ART.chest()}</div>
+          </div>
+          <p class="t-count" id="tcount" role="status"></p>
         </div>
         <div class="tside">
           <div id="tlock" class="tlock" hidden>
@@ -730,14 +743,63 @@ function renderTreasure() {
             <div class="actions center"><button class="btn primary big" id="open" disabled>상자 열기</button></div>
             <p id="tmsg" class="hint center" role="status"></p>
           </div>
-          <div class="chest-wrap" id="chest">${ART.chest()}</div>
+          <div class="chest-wrap" id="chest" hidden>${ART.chest()}</div>
         </div>
       </div>
       <div id="treward"></div>
     </section>`, { footer: true, back: toMap, progress: 'journey' });
-  const lock = document.getElementById('tlock');
-  setTimeout(() => { document.getElementById('tmap').classList.add('drawn'); SFX.tick(); }, reduceMotion() ? 0 : 1300);
-  setTimeout(() => { lock.hidden = false; document.querySelector('.t-title').textContent = 'X 표시에 보물 상자가 있어!'; }, reduceMotion() ? 0 : 2600);
+  const lock = document.getElementById('tlock'), tmap = document.getElementById('tmap'), count = document.getElementById('tcount');
+  const cells = [...tmap.querySelectorAll('.tcell')];
+  const paint = () => {
+    cells.forEach((c, i) => {
+      const j = order[i];
+      if (c.dataset.j !== String(j)) { c.innerHTML = cell(j); c.dataset.j = j; }
+      c.classList.toggle('flipped', flip[i]);
+      c.classList.toggle('sel', sel === i);
+      c.classList.toggle('fit', j === i && !flip[i]);
+      c.setAttribute('aria-label', `${MISSIONS[j].title} 조각${flip[i] ? ', 뒤집힘' : ''}${sel === i ? ', 선택됨' : ''}`);
+    });
+    const ok = order.filter((j, i) => j === i && !flip[i]).length;
+    count.textContent = `제자리에 맞은 조각 ${ok} / 4`;
+    if (ok === 4) win();
+  };
+  const win = () => {
+    solved = true; sel = -1;
+    tmap.classList.add('solved'); SFX.good();
+    tmap.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
+    document.querySelector('.t-title').textContent = '지도가 이어졌다!';
+    count.textContent = '뱃길이 모이는 곳을 봐!';
+    setTimeout(() => { tmap.classList.add('drawn'); SFX.tick(); }, reduceMotion() ? 0 : 500);
+    setTimeout(() => {
+      tmap.classList.add('found'); SFX.win();
+      const r = tmap.querySelector('.tfound').getBoundingClientRect();
+      FX.burst(r.left + r.width / 2, r.top + r.height / 2, { color: '#ffd23f', n: 18, text: '보물 발견!' });
+      document.querySelector('.t-title').textContent = 'X 표시에서 보물 상자를 찾았어!';
+    }, reduceMotion() ? 0 : 2000);
+    setTimeout(() => {
+      document.getElementById('chest').hidden = false; lock.hidden = false;
+      count.textContent = '';
+      lock.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
+    }, reduceMotion() ? 0 : 3200);
+  };
+  cells.forEach((c, i) => c.onclick = () => {
+    if (solved) return;
+    if (sel === i) { flip[i] = !flip[i]; SFX.tick(); }
+    else if (sel < 0) { sel = i; SFX.tick(); paint(); return; }
+    else {
+      const a = sel;
+      [order[a], order[i]] = [order[i], order[a]]; [flip[a], flip[i]] = [flip[i], flip[a]];
+      const from = [cells[a].getBoundingClientRect(), cells[i].getBoundingClientRect()];
+      sel = -1; paint();
+      [[cells[i], from[0]], [cells[a], from[1]]].forEach(([el, f]) => {
+        const t = el.getBoundingClientRect();
+        if (!reduceMotion()) el.animate([{ transform: `translate(${f.left - t.left}px, ${f.top - t.top}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.34, 1.4, .64, 1)' });
+      });
+      SFX.tick(); return;
+    }
+    sel = -1; paint();
+  });
+  paint();
 
   const blanks = [...app.querySelectorAll('.blank')], open = document.getElementById('open');
   const sync = () => {

@@ -1546,3 +1546,28 @@ button, a, .hs, .spot, .chip, .opt, .switch { touch-action: manipulation; -webki
   .to-top { padding: 0; width: 48px; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .scroll-cue i { animation: none; } }
+
+/* ===================== v18: 보물지도 퍼즐 ===================== */
+.t-how { margin: 0 0 12px; font-size: 16px; line-height: 1.55; color: var(--ink); }
+.t-how b { background: linear-gradient(transparent 55%, #ffe46b 55%); font-weight: 700; }
+.t-count { text-align: center; font-family: var(--font-display); font-size: 20px; margin: 12px 0 0; min-height: 1.4em; }
+.tmap.puzzle { gap: 6px; padding: 6px; background: #c9d3e0; transition: gap .4s, padding .4s; overflow: visible; }
+.tmap.puzzle.solved { gap: 0; padding: 0; background: #edf1f6; overflow: hidden; }
+.tcell { position: relative; display: block; padding: 0; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; background: #edf1f6; cursor: pointer; line-height: 0; aspect-ratio: 4 / 5; rotate: 0deg; transition: rotate .45s cubic-bezier(.34, 1.4, .64, 1), translate .2s, box-shadow .2s, border-radius .4s, border-width .4s; animation: piecein .6s cubic-bezier(.2, 1.2, .4, 1) both; }
+.tcell:nth-child(1) { --from: translate(-40%, -30%) rotate(-12deg); } .tcell:nth-child(2) { --from: translate(40%, -30%) rotate(10deg); animation-delay: .15s; }
+.tcell:nth-child(3) { --from: translate(-40%, 30%) rotate(8deg); animation-delay: .3s; } .tcell:nth-child(4) { --from: translate(40%, 30%) rotate(-9deg); animation-delay: .45s; }
+.tcell img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.tcut { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tcut path { fill: none; stroke: #d6284a; stroke-width: 6; stroke-dasharray: 14 12; stroke-linecap: round; }
+.tcell.flipped { rotate: 180deg; }
+.tcell.sel { translate: 0 -6px; box-shadow: 0 0 0 4px var(--sun), 0 8px 0 var(--ink); z-index: 2; }
+.tcell.fit::after { content: ""; position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--ok) no-repeat center / 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12l5 5L20 6' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); border: 2px solid var(--ink); }
+.tmap.solved .tcell { border-width: 0; border-radius: 0; cursor: default; }
+.tmap.solved .tcell::after, .tmap.drawn .tcut { display: none; }
+.tmap.puzzle .troute { z-index: 3; }
+.tfound { position: absolute; z-index: 4; width: 34%; translate: -50% -62%; scale: 0; pointer-events: none; filter: drop-shadow(0 0 18px #ffd23f); }
+.tmap.found .tfound { animation: chestrise .8s cubic-bezier(.34, 1.56, .64, 1) forwards; }
+.tmap.found .tx { opacity: 0; transition: opacity .3s; }
+@keyframes chestrise { 0% { scale: 0; rotate: -20deg; } 70% { scale: 1.15; rotate: 4deg; } 100% { scale: 1; rotate: 0deg; } }
+@media (prefers-reduced-motion: reduce) { .tcell { animation: none; transition: none; } .tmap.found .tfound { animation: none; scale: 1; } }
+.tfound svg { display: block; width: 100%; height: auto; }
