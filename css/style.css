@@ -837,7 +837,7 @@ a.btn { display: inline-block; text-decoration: none; }
 .site-footer .ft-wave path { fill: var(--ink); }
 .site-footer .ft-wave { transform: none; }
 .ft-inner { max-width: 1000px; margin: 0 auto; }
-.ft-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.ft-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
 .site-footer h3 { color: var(--sun); font-size: 20px; margin-bottom: 10px; }
 .site-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 14px; color: #d8d6f2; }
 .site-footer a { color: #fff; }
@@ -1571,3 +1571,4 @@ button, a, .hs, .spot, .chip, .opt, .switch { touch-action: manipulation; -webki
 @keyframes chestrise { 0% { scale: 0; rotate: -20deg; } 70% { scale: 1.15; rotate: 4deg; } 100% { scale: 1; rotate: 0deg; } }
 @media (prefers-reduced-motion: reduce) { .tcell { animation: none; transition: none; } .tmap.found .tfound { animation: none; scale: 1; } }
 .tfound svg { display: block; width: 100%; height: auto; }
+@media (min-width: 721px) and (max-width: 980px) { .ft-cols { grid-template-columns: repeat(2, 1fr); } }
