@@ -2,7 +2,7 @@
 import base64, io, os, sys
 import qrcode, qrcode.image.svg
 from PIL import Image
-ROOT='/home/claude/digital-literacy'; URL='https://gritdongho-sudo.github.io/digital-literacy/'
+ROOT='/home/claude/digital-literacy'; URL='https://bit.ly/digital2027'
 F='/tmp/fonts'
 def b64f(p): return base64.b64encode(open(p,'rb').read()).decode()
 def card(id):
