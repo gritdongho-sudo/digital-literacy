@@ -155,7 +155,8 @@ const MISSIONS = [
         ],
       },
       {
-        type: 'bins', title: '해커의 메모장 퍼즐', intro: '하늘이의 공개 게시물 5개예요. 해커라면 어떤 정보를 모을 수 있을까요? 정보 조각을 눌러 알맞은 칸에 넣으세요.',
+        type: 'bins', title: '해커의 메모장 퍼즐', intro: '하늘이의 공개 게시물 5개예요. 해커라면 어떤 정보를 모을 수 있을까요? 정보 조각 중에는 게시물에 없는 가짜도 섞여 있어요. 게시물을 꼼꼼히 읽고 알맞은 칸에 넣으세요.',
+        counts: { 1: 6, 2: 8, 3: 9 },
         context: `<div class="post-strip">
           ${post('하늘', '@sky_0312', '월', '학교 끝나고 떡볶이~ [위치: 가상중학교 앞]')}
           ${post('하늘', '@sky_0312', '화', '우리 집 베란다 뷰 ㅎㅎ 햇살역이 바로 보임')}
@@ -165,15 +166,18 @@ const MISSIONS = [
         </div>`,
         bins: [
           { id: 'school', label: '다니는 학교' }, { id: 'home', label: '사는 곳' }, { id: 'birth', label: '생일' },
-          { id: 'empty', label: '집이 비는 때' }, { id: 'none', label: '별로 위험하지 않음' },
+          { id: 'empty', label: '집이 비는 때' }, { id: 'none', label: '별로 위험하지 않음' }, { id: 'fake', label: '게시물에 없는 정보' },
         ],
         items: [
           { id: 'b1', text: '가상중학교', bin: 'school', explain: '위치 태그에서 학교가 드러났어요.' },
           { id: 'b2', text: '햇살역 근처 아파트', bin: 'home', explain: '베란다 사진의 역 이름으로 사는 곳을 좁힐 수 있어요.' },
           { id: 'b3', text: '3월 12일', bin: 'birth', explain: '생일은 비밀번호 추측과 본인 사칭에 쓰여요.' },
           { id: 'b4', text: '토요일~일요일 밤', bin: 'empty', explain: '가족 여행 일정은 빈집 정보가 돼요. 여행 사진은 다녀와서!' },
+          { id: 'b7', text: '새봄중학교', bin: 'fake', explain: '게시물의 위치 태그에 나온 학교는 가상중학교예요. 새봄중학교는 어디에도 없어요.' },
           { id: 'b5', text: '치즈 떡볶이를 좋아함', bin: 'none', explain: '취향은 혼자서는 큰 위험이 없어요.' },
+          { id: 'b8', text: '5월 21일', bin: 'fake', explain: '수요일 게시물에 나온 생일은 3월 12일이에요. 5월 21일은 게시물에 없어요.' },
           { id: 'b6', text: '최애 가수: 가상밴드', bin: 'none', explain: '취향 정보는 비교적 안전하지만, 비밀번호로 쓰지는 마세요.' },
+          { id: 'b9', text: '꽃길역 근처 아파트', bin: 'fake', explain: '베란다에서 보인다고 한 역은 햇살역이에요. 꽃길역은 게시물에 없어요.' },
         ],
         outro: '게시물 5개만으로 학교, 사는 곳, 생일, 집이 비는 날까지 알아냈어요. 하나하나는 평범해도 합치면 위험해요!',
       },
@@ -728,14 +732,14 @@ const BASE_MISSIONS = deepClone(MISSIONS);
 function applySchoolLevel(lv) {
   lv = SCHOOL_LEVELS[lv] ? Number(lv) : 2;
   const L = SCHOOL_LEVELS[lv], counts = LEVEL_COUNTS[lv];
-  const swaps = [['가상중학교', L.school], ['가상중 3학년 선배', `${L.short} ${L.senior}`], ...LEVEL_TEXT[lv]];
+  const swaps = [['가상중학교', L.school], ['새봄중학교', L.school.replace('가상', '새봄')], ['가상중 3학년 선배', `${L.short} ${L.senior}`], ...LEVEL_TEXT[lv]];
   const fresh = BASE_MISSIONS.map(m => mapStrings(deepClone(m), t => swaps.reduce((a, [x, y]) => a.split(x).join(y), t)));
   fresh.forEach(m => {
     const extra = lv === 3 ? HIGH_EXTRA[m.id] || {} : {};
     let easy = 0;
     m.rounds.forEach(r => {
       if (extra[r.type]) ['items', 'notes', 'messages'].forEach(k => { if (r[k]) r[k] = r[k].concat(extra[r.type]); });
-      const n = counts[r.type];
+      const n = (r.counts && r.counts[lv]) || counts[r.type];
       if (n) ['items', 'notes', 'messages'].forEach(k => { if (r[k] && r[k].length > n) r[k] = r[k].slice(0, n); });
       if (lv === 1 && r.type !== 'decision') {
         const g = (EASY_GLOSSARY[m.id] || [])[easy++];
