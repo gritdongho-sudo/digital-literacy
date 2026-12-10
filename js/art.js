@@ -132,7 +132,7 @@ const ART = {
   aiPark: () => photoScene('img/park.jpg', 'AI가 만든 공원 풍경', {
     hand: [16, 27, 13, 16], sign: [1, 46, 18, 17], clock: [56, 10, 13, 22], bench: [73, 57, 27, 33],
     tree: [80, 8, 20, 45], cloud: [40, 0, 18, 12], bird: [69, 1, 12, 11], dog: [64, 57, 10, 15], lamp: [7, 3, 9, 40],
-  }, tag([57.5, 15, 10, 15], 'ov-clock', ART_CLOCK13)),
+  }),
   aiParkOld: () => `
     <svg viewBox="0 0 800 480" class="scene-svg" role="img" aria-label="AI가 만든 공원 그림">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#e6f6ff"/></linearGradient></defs>
