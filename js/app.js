@@ -1,6 +1,6 @@
 const STORE_KEY = 'dl-progress-v1';
-const LEVELS = { 1: '기초', 2: '표준', 3: '도전' };
-const MIN_REFLECT = 20;
+const LEVELS = { 1: SCHOOL_LEVELS[1].name, 2: SCHOOL_LEVELS[2].name, 3: SCHOOL_LEVELS[3].name };
+const minReflect = () => SCHOOL_LEVELS[(state.student && state.student.level) || 2].minReflect;
 const app = document.getElementById('app');
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -10,6 +10,7 @@ const aiOn = () => online() && CONFIG.AI_ENABLED;
 const fmtDate = d => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
 
 let state = load() || { student: null, results: {}, cert: null, pending: [] };
+applySchoolLevel((state.student && state.student.level) || 2);
 let run = null;
 
 function load() { try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { return null; } }
@@ -198,10 +199,10 @@ function renderStart() {
             <label>반<input name="cls" required type="number" min="1" max="30" value="${esc(s.cls)}"></label>
             <label>번호<input name="num" required type="number" min="1" max="60" value="${esc(s.num)}"></label>
           </div>
-          <fieldset class="levels"><legend>난이도</legend>
+          <fieldset class="levels"><legend>학교급</legend>
             ${[1, 2, 3].map(l => `
               <label class="level"><input type="radio" name="level" value="${l}" ${lv === l ? 'checked' : ''}>
-                <b>${LEVELS[l]}</b><span>${['제한 시간 없이 천천히', '적당한 제한 시간', '빠른 제한 시간에 도전'][l - 1]}</span></label>`).join('')}
+                <b>${LEVELS[l]}</b><span>${SCHOOL_LEVELS[l].desc}</span></label>`).join('')}
           </fieldset>
           <p class="hint">입력한 정보는 학습 결과 확인과 이수증 발급에만 사용돼요.${online() ? '' : ' 지금은 체험 모드라 결과가 서버로 전송되지 않아요.'}</p>
         </div>
@@ -210,7 +211,7 @@ function renderStart() {
           <span class="tk-label">탑승객</span><b id="tk-name">${esc(s.name) || '이름'}</b>
           <span class="tk-label">출발</span><b id="tk-from">${esc(s.school) || '우리 학교'}</b>
           <span class="tk-label">도착</span><b>디지털 섬 4곳</b>
-          <span class="tk-label">등급</span><b id="tk-lv">${LEVELS[lv]}</b>
+          <span class="tk-label">과정</span><b id="tk-lv">${LEVELS[lv]}</b>
           <div class="barcode" aria-hidden="true"></div>
           <button class="btn primary big" type="submit">탑승하기</button>
         </div>
@@ -233,10 +234,11 @@ function renderStart() {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
     const next = { school: f.school.trim(), name: f.name.trim(), grade: f.grade, cls: f.cls, num: f.num, level: Number(f.level) };
-    if (state.student && studentKey(state.student) !== studentKey(next)) {
+    if (state.student && (studentKey(state.student) !== studentKey(next) || state.student.level !== next.level)) {
       state.results = {}; state.cert = null;
     }
     state.student = next;
+    applySchoolLevel(next.level); setSpell();
     save();
     renderMap();
   };
@@ -535,7 +537,7 @@ function renderBriefing() {
       if (!text) return;
       btn.disabled = true; out.hidden = false; out.innerHTML = '<span class="loading">AI가 답변을 준비하고 있어요...</span>';
       try {
-        const j = await api('ai', { mode: 'tutor', mission: m.id, text, key: studentKey(state.student) });
+        const j = await api('ai', { mode: 'tutor', mission: m.id, level: LEVELS[state.student.level], text, key: studentKey(state.student) });
         out.innerHTML = `<p class="ai-q">Q. ${esc(text)}</p>${nl2br(j.text)}`;
       } catch (e) {
         out.innerHTML = `<span class="err">${esc(e.message)}</span>`;
@@ -589,8 +591,8 @@ function renderReflect() {
     <section class="panel reflect" style="--c:${m.color};--cs:${m.deep}">
       <div class="guide small">${ART.mascot(44)}<div class="speech">마지막 단계! 오늘 배운 걸 내 생활에 연결해 보자.</div></div>
       <h3 id="ref-q">${m.reflect.q}</h3>
-      <textarea id="ref" aria-labelledby="ref-q" maxlength="1000" placeholder="${MIN_REFLECT}자 이상 써 주세요.">${esc(run.reflection)}</textarea>
-      <div class="ref-meta"><span id="cnt">0</span>자 / 최소 ${MIN_REFLECT}자</div>
+      <textarea id="ref" aria-labelledby="ref-q" maxlength="1000" placeholder="${minReflect()}자 이상 써 주세요.">${esc(run.reflection)}</textarea>
+      <div class="ref-meta"><span id="cnt">0</span>자 / 최소 ${minReflect()}자</div>
       <div class="actions left">
         ${aiOn() ? '<button class="btn" id="aiFb" disabled>AI 피드백 받기</button>' : '<button class="btn" id="selfCheck" disabled>스스로 점검하기</button>'}
       </div>
@@ -606,7 +608,7 @@ function renderReflect() {
     run.reflection = ta.value;
     const len = ta.value.trim().length;
     cnt.textContent = len;
-    fin.disabled = helper.disabled = len < MIN_REFLECT;
+    fin.disabled = helper.disabled = len < minReflect();
   };
   ta.oninput = upd;
   upd();
@@ -619,7 +621,7 @@ function renderReflect() {
     helper.disabled = true;
     box.innerHTML = '<div class="ai-box"><span class="loading">AI가 내 생각을 읽고 있어요...</span></div>';
     try {
-      const j = await api('ai', { mode: 'feedback', mission: m.id, text: ta.value.trim(), key: studentKey(state.student) });
+      const j = await api('ai', { mode: 'feedback', mission: m.id, level: LEVELS[state.student.level], text: ta.value.trim(), key: studentKey(state.student) });
       run.feedback = j.text;
       box.innerHTML = `<div class="ai-box"><span class="chat-tag">AI 피드백</span>${nl2br(j.text)}<p class="hint">피드백을 참고해 내용을 고쳐 써도 좋아요.</p></div>`;
     } catch (e) {
@@ -702,7 +704,9 @@ function renderClear(r) {
 const MAP_PTS = [[213, 213], [613, 213], [213, 713], [613, 713]];
 const MAP_X = [404, 486];
 const MAP_ROUTE = `M${MAP_PTS[0]} C 400 160, 480 200, ${MAP_PTS[1]} S 300 520, ${MAP_PTS[2]} S 560 800, ${MAP_PTS[3]} S 520 520, ${MAP_X}`;
-const SPELL = MISSIONS.slice().sort((a, b) => ['phishing', 'news', 'footprint', 'ai'].indexOf(a.id) - ['phishing', 'news', 'footprint', 'ai'].indexOf(b.id));
+let SPELL = [];
+const setSpell = () => { SPELL = MISSIONS.slice().sort((a, b) => ['phishing', 'news', 'footprint', 'ai'].indexOf(a.id) - ['phishing', 'news', 'footprint', 'ai'].indexOf(b.id)); };
+setSpell();
 
 function renderTreasure() {
   if (!allDone()) return renderMap();
@@ -900,7 +904,7 @@ async function renderCert() {
             <p class="ct-spell">${SPELL.map(m => `<span>${m.clue.hint.replace('____', `<b>${m.clue.word}</b>`)}</span>`).join(', ')}</p>
             <ul class="ct-powers">${SPELL.map(m => `<li style="--cs:${m.deep}"><b>${m.clue.word.replace(/고$|라$/, '')}는 힘</b><span>${m.title} ${state.results[m.id].score}/${state.results[m.id].total}</span></li>`).join('')}</ul>
             <div class="ct-foot">
-              <div><span>${fmtDate(new Date(c.issuedAt))}</span><b>${esc(CONFIG.ISSUER)}</b><span>난이도 ${LEVELS[s.level]} | 총점 ${score} / ${total}</span></div>
+              <div><span>${fmtDate(new Date(c.issuedAt))}</span><b>${esc(CONFIG.ISSUER)}</b><span>${LEVELS[s.level]} 과정 | 총점 ${score} / ${total}</span></div>
               <svg class="ct-seal" viewBox="0 0 120 120" aria-hidden="true">
                 <defs><path id="sealpath" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs>
                 <circle cx="60" cy="60" r="56" fill="none" stroke="#d6284a" stroke-width="3"/>

@@ -13,8 +13,8 @@ const SHEET_CERTS = '이수현황';
 const MISSION_IDS = ['news', 'footprint', 'phishing', 'ai'];
 
 const HEADERS = {
-  [SHEET_RESULTS]: ['제출시각', '학교', '학년', '반', '번호', '이름', '난이도', '미션', '점수', '만점', '정답률', '소요시간(초)', '틀린문항', '생각정리', 'AI피드백', '학생키'],
-  [SHEET_CERTS]: ['발급시각', '이수번호', '학교', '학년', '반', '번호', '이름', '난이도', '총점', '만점', '이메일발송횟수', '학생키'],
+  [SHEET_RESULTS]: ['제출시각', '학교', '학년', '반', '번호', '이름', '학교급', '미션', '점수', '만점', '정답률', '소요시간(초)', '틀린문항', '생각정리', 'AI피드백', '학생키'],
+  [SHEET_CERTS]: ['발급시각', '이수번호', '학교', '학년', '반', '번호', '이름', '학교급', '총점', '만점', '이메일발송횟수', '학생키'],
 };
 
 const MISSION_INFO = {
@@ -145,7 +145,8 @@ function askClaude(d) {
 - 주제와 관계없는 질문이나 부적절한 내용에는 짧게 거절하고 학습 주제로 돌아오도록 안내합니다.
 - 개인정보(실명, 전화번호, 주소 등)를 묻거나 요구하지 않습니다.
 - 확실하지 않은 사실은 단정하지 말고, 공식 기관이나 선생님께 확인하라고 안내합니다.
-- 마크다운 기호(#, *, 표)를 쓰지 않고 일반 문장으로 씁니다.`;
+- 마크다운 기호(#, *, 표)를 쓰지 않고 일반 문장으로 씁니다.
+학생 학교급: ${clean(d.level, 4) || '중등'}. 초등이면 아주 쉬운 낱말과 짧은 문장으로, 중등이면 기본 개념 중심으로, 고등이면 관련 개념, 법, 사회적 영향까지 깊이 있게 답합니다.`;
 
   const system = d.mode === 'tutor'
     ? common + '\n역할: 학생의 질문에 4~6문장으로 핵심만 설명하고, 일상에서 실천할 수 있는 행동을 하나 덧붙입니다.'
@@ -251,7 +252,7 @@ function sendCertificateMail(email, d, cert, results) {
       <p>위 탐험대원은 네 섬에서 보물지도 조각을 모두 찾고 비밀 주문을 완성하여, 디지털 세상에서 나를 지키는 네 가지 힘을 손에 넣었기에 이 증서를 드립니다.</p>
       <p class="spell">${order.map(r => powers[r.id][1]).join(', ')}</p>
       <table><tr>${order.map(r => `<td style="background:${colors[r.id]}"><b>${powers[r.id][0]}</b>${esc(r.title)} ${Number(r.score)}/${Number(r.total)}</td>`).join('')}</tr></table>
-      <div class="foot">${date}<b>${esc(issuer)}</b>난이도 ${esc(d.level)}</div>
+      <div class="foot">${date}<b>${esc(issuer)}</b>${esc(d.level)} 과정</div>
     </div></body></html>`;
 
   const pdf = Utilities.newBlob(html, 'text/html', 'certificate.html').getAs(MimeType.PDF).setName(`디지털섬탐험대_보물증서_${d.name}.pdf`);

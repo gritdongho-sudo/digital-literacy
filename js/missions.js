@@ -634,14 +634,120 @@ MISSIONS.forEach(m => { if (SCENARIOS[m.id]) m.rounds.push(SCENARIOS[m.id]); });
 
 // 섬마다 4라운드로 짧게 (빠진 라운드의 게임 코드는 games.js에 그대로 있음)
 const KEEP_ROUNDS = { news: [1, 2, 3, 5], footprint: [0, 1, 2, 5], phishing: [0, 1, 2, 4], ai: [1, 2, 3, 4] };
-const TRIM = { conveyor: 7, rhythm: 8, arcade: 8, url: 3, bins: 6 };
-MISSIONS.forEach(m => {
-  m.rounds = KEEP_ROUNDS[m.id].map(i => m.rounds[i]);
-  m.rounds.forEach(r => {
-    const n = TRIM[r.type];
-    if (!n) return;
-    if (r.items && r.items.length > n) r.items = r.items.slice(0, n);
-    if (r.notes && r.notes.length > n) r.notes = r.notes.slice(0, n);
-    if (r.messages && r.messages.length > n) r.messages = r.messages.slice(0, n);
+MISSIONS.forEach(m => { m.rounds = KEEP_ROUNDS[m.id].map(i => m.rounds[i]); });
+
+/* ================= 학교급 맞춤 (1 초등, 2 중등, 3 고등) ================= */
+const SCHOOL_LEVELS = {
+  1: { name: '초등', desc: '쉬운 말 설명, 넉넉한 시간', school: '가상초등학교', short: '가상초', senior: '6학년 언니', minReflect: 15 },
+  2: { name: '중등', desc: '기본 문항, 적당한 시간', school: '가상중학교', short: '가상중', senior: '3학년 선배', minReflect: 20 },
+  3: { name: '고등', desc: '심화 문항과 법, 사회 이슈', school: '가상고등학교', short: '가상고', senior: '3학년 선배', minReflect: 40 },
+};
+// 라운드 종류별 문항 수
+const LEVEL_COUNTS = {
+  1: { conveyor: 5, rhythm: 6, arcade: 6, url: 2, bins: 5 },
+  2: { conveyor: 7, rhythm: 8, arcade: 8, url: 3, bins: 6 },
+  3: { conveyor: 12, rhythm: 12, arcade: 14, url: 5, bins: 9 },
+};
+// 고등 추가 문항
+const HIGH_EXTRA = {
+  news: { conveyor: [
+    { id: 'v11', fake: true, src: '투자정보 광고 영상', text: '유명 배우가 직접 추천! "이 코인 사면 10배" (얼굴, 목소리 합성)', explain: 'AI로 유명인 얼굴과 목소리를 합성한 딥페이크 투자 사기 광고예요. 본인 공식 계정과 언론 보도를 확인해요.' },
+    { id: 'v12', fake: false, src: '가상통계청 보도자료', text: '올해 1분기 고용 동향 발표, 원자료와 조사 방법 공개', explain: '공식 통계 기관이 원자료와 조사 방법까지 공개했어요.' },
+  ] },
+  phishing: { arcade: [
+    { id: 'a13', from: '가상공유킥보드', text: '[이용 정지 안내] 미납 요금이 있습니다. 킥보드 손잡이의 QR코드를 찍어 결제하세요.', answer: 'block', explain: 'QR코드에도 가짜 주소를 숨길 수 있어요(큐싱). 공식 앱에서 직접 확인하고, 덧붙인 QR 스티커를 조심해요.' },
+    { id: 'a14', from: '가상택배', text: '배송이 완료되었습니다. 자세한 내용은 가상택배 공식 앱에서 확인하세요.', answer: 'safe', explain: '링크 없이 공식 앱으로 안내하는 정상 알림이에요.' },
+  ], url: [
+    { id: 'u5', parts: ['https://', 'saebombank.co.kr@', 'login-verify.top', '/'], owner: 2, isOfficial: false, explain: '@ 앞의 글자는 주소가 아니에요. 사이트 이름을 맨 뒤에서부터 읽으면 진짜 주인은 login-verify.top 이에요.' },
+  ] },
+  ai: { bins: [
+    { id: 'k9', text: '저작권 보호기간이 끝난 옛날 명화로 만든 포스터', bin: 'ok', explain: '보호기간(대부분 저작자 사후 70년)이 끝난 작품은 누구나 쓸 수 있어요. 그래도 작가와 작품명은 밝혀 주면 좋아요.' },
+  ] },
+};
+// 학교급별 비법 카드
+const LEVEL_CARDS = {
+  1: {
+    news: { 0: { t: '가짜뉴스란?', b: '사실이 아닌데 진짜 뉴스처럼 꾸민 정보예요. 모르고 틀린 것도 있고, 일부러 속이려고 만든 것도 있어요.' } },
+    footprint: { 0: { t: '디지털 발자국', b: '인터넷에 남는 내 흔적이에요. 내가 올린 글과 사진, 그리고 나도 모르게 남는 위치나 검색 기록이 있어요.' } },
+    phishing: { 0: { t: '피싱과 스미싱', b: '은행이나 친구인 척 속여서 정보와 돈을 빼앗는 사기예요. 문자로 하면 스미싱이라고 해요. 문자 속 링크를 누르면 가짜 사이트나 나쁜 앱으로 연결될 수 있어요.' } },
+    ai: { 0: { t: 'AI도 틀린다', b: 'AI는 그럴듯한 말을 만들어 내는 프로그램이에요. 틀린 내용도 자신 있게 말할 수 있어요. AI 서비스는 쓸 수 있는 나이가 정해진 경우가 많으니, 선생님이나 보호자와 함께 써요.' } },
+  },
+  3: {
+    news: { add: { t: '심화: 확증 편향과 필터 버블', b: '사람은 믿고 싶은 정보를 더 쉽게 믿어요(확증 편향). 추천 알고리즘은 내가 좋아한 것과 비슷한 정보만 보여 줘서 생각이 한쪽으로 쏠릴 수 있어요(필터 버블). 다른 입장의 믿을 만한 자료도 일부러 찾아봐요.' } },
+    footprint: { add: { t: '심화: 개인정보 자기결정권', b: '내 정보가 어디에, 어떻게 쓰일지 내가 정할 권리가 있어요. 서비스에 내 개인정보 열람, 정정, 삭제, 처리 정지를 요구할 수 있어요. 앱 권한과 광고 추적 설정도 주기적으로 점검해요.' } },
+    phishing: { add: { t: '심화: 큐싱과 심리 조작', b: 'QR코드에 가짜 주소를 숨기는 큐싱도 늘고 있어요. 공공장소 QR 위에 덧붙인 스티커를 조심하고, 찍은 뒤 나오는 주소를 확인해요. 사기는 공포, 재촉, 이득, 권위로 판단을 흐리게 만들어요.' } },
+    ai: { add: { t: '심화: 딥페이크와 법, AI 저작권', b: '2024년 법 개정으로 딥페이크 성적 허위영상은 만들거나 퍼뜨리는 것은 물론, 알면서 소지하거나 시청만 해도 처벌받아요(3년 이하 징역 등). 또 AI가 혼자 만든 결과물은 저작권 등록이 어렵고, 사람이 창작적으로 기여한 부분만 보호돼요.' } },
+  },
+};
+// 초등용 용어 풀이 (라운드 순서대로)
+const EASY_GLOSSARY = {
+  news: [
+    [['가짜뉴스', '사실이 아닌데 뉴스처럼 꾸민 정보예요.'], ['출처', '정보를 처음 만든 곳이나 사람이에요.']],
+    [['근거', '주장이 맞다고 보여 주는 자료예요.'], ['익명', '이름을 밝히지 않은 것이에요.'], ['퍼센트(%)', '100명 중 몇 명인지 나타낸 수예요. 50명 중 7명은 100명 중 14명꼴이라 14%예요.']],
+    [['맥락', '그 사진이 언제, 어디서, 왜 찍혔는지 하는 앞뒤 사정이에요.'], ['이미지 검색', '사진을 넣으면 같은 사진이 인터넷 어디에 있는지 찾아 주는 기능이에요.']],
+  ],
+  footprint: [
+    [['개인정보', '이름, 주소, 전화번호, 학교처럼 나를 알아볼 수 있는 정보예요.']],
+    [['위치 공유', '내가 지금 어디 있는지 다른 사람에게 보여 주는 기능이에요.']],
+    [['해커', '남의 계정이나 컴퓨터에 몰래 들어가 정보를 빼내는 사람이에요.']],
+  ],
+  phishing: [
+    [['스미싱', '문자로 속여서 정보나 돈을 빼앗는 사기예요.'], ['링크', '누르면 다른 인터넷 페이지로 이동하는 주소예요.'], ['인증번호', '본인이 맞는지 확인할 때 문자로 오는 숫자예요. 누구에게도 알려 주면 안 돼요.']],
+    [['사칭', '다른 사람인 척 속이는 것이에요.'], ['핀번호', '상품권을 쓸 때 필요한 비밀 숫자예요. 현금과 같아요.']],
+  ],
+  ai: [
+    [['AI 챗봇', '묻는 말에 글로 대답해 주는 인공지능 프로그램이에요.'], ['출처', '정보를 처음 만든 곳이에요. AI가 말한 출처는 진짜 있는지 직접 찾아봐야 해요.']],
+    [['생성형 AI', '글이나 그림을 새로 만들어 내는 인공지능이에요.']],
+  ],
+};
+const LEVEL_REFLECT = {
+  1: {
+    news: { q: '최근에 본 이상한 소문이나 영상 하나를 떠올려 보세요. 친구에게 보내기 전에 무엇을 확인할지 써 보세요.', checklist: ['누가 만들었는지(출처) 확인한다고 썼나요?', '언제 일인지(날짜) 확인한다고 썼나요?', '보내기 전에 멈춘다고 썼나요?'] },
+    footprint: { q: '인터넷에 올리면 안 되는 내 정보 2가지를 쓰고, 왜 위험한지 써 보세요.', checklist: ['올리면 안 되는 정보 2가지를 적었나요?', '왜 위험한지 적었나요?'] },
+    phishing: { q: '모르는 번호로 링크가 있는 문자가 오면 어떻게 할지 순서대로 써 보세요.', checklist: ['링크를 누르지 않는다고 썼나요?', '보호자나 선생님께 알린다고 썼나요?'] },
+    ai: { q: 'AI를 쓸 때 꼭 지킬 나만의 약속 2가지를 써 보세요.', checklist: ['AI 답을 확인한다는 약속이 있나요?', '개인정보를 넣지 않는다는 약속이 있나요?'] },
+  },
+  3: {
+    news: { q: '가짜뉴스가 퍼지는 이유를 개인(확증 편향)과 플랫폼(추천 알고리즘) 측면에서 하나씩 설명하고, 내가 실천할 확인 방법을 제안해 보세요.' },
+    footprint: { q: '내 디지털 발자국 중 진학이나 취업 때 불리할 수 있는 것을 떠올리고, 지금 정리할 방법을 "개인정보 자기결정권"과 연결해 설명해 보세요.' },
+    phishing: { q: '스미싱, 큐싱, 지인 사칭에 공통으로 쓰이는 심리 조작(공포, 재촉, 이득, 권위)을 분석하고, 가족이 함께 지킬 보안 규칙을 제안해 보세요.' },
+    ai: { q: '생성형 AI를 과제에 쓸 때의 장점과 위험(환각, 저작권, 딥페이크)을 비교하고, 근거와 함께 나만의 AI 사용 원칙 3가지를 써 보세요.' },
+  },
+};
+// 학교급별 문장 바꾸기
+const LEVEL_TEXT = {
+  1: [['결정의 순간: 첫 SNS 계정 만들기', '결정의 순간: 첫 온라인 계정 만들기'], ['드디어 SNS를 시작해요!', '보호자 동의를 받고 첫 게임, 메신저 계정을 만들었어요!'], ['새 SNS 가입 완료! 프로필을 설정할 차례예요.', '만 14세 미만이라 보호자 동의를 받고 가입했어요! 이제 프로필을 설정할 차례예요.'], ['같은 학교 선배야', '같은 학교 6학년 언니야'], ['선배라니까', '언니라니까'], ['그 선배를', '그 언니를'], ['아무도 그 선배를 몰랐어요', '아무도 그 언니를 몰랐어요']],
+  2: [],
+  3: [['내일 아침 마감인 보고서!', '내일 아침 마감인 수행평가 보고서! 학교생활기록부에도 남는 과제예요.']],
+};
+
+const deepClone = v => Array.isArray(v) ? v.map(deepClone) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deepClone(x)])) : v;
+const mapStrings = (v, f) => typeof v === 'string' ? f(v) : Array.isArray(v) ? v.map(x => mapStrings(x, f)) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mapStrings(x, f)])) : v;
+const BASE_MISSIONS = deepClone(MISSIONS);
+
+function applySchoolLevel(lv) {
+  lv = SCHOOL_LEVELS[lv] ? Number(lv) : 2;
+  const L = SCHOOL_LEVELS[lv], counts = LEVEL_COUNTS[lv];
+  const swaps = [['가상중학교', L.school], ['가상중 3학년 선배', `${L.short} ${L.senior}`], ...LEVEL_TEXT[lv]];
+  const fresh = BASE_MISSIONS.map(m => mapStrings(deepClone(m), t => swaps.reduce((a, [x, y]) => a.split(x).join(y), t)));
+  fresh.forEach(m => {
+    const extra = lv === 3 ? HIGH_EXTRA[m.id] || {} : {};
+    let easy = 0;
+    m.rounds.forEach(r => {
+      if (extra[r.type]) ['items', 'notes', 'messages'].forEach(k => { if (r[k]) r[k] = r[k].concat(extra[r.type]); });
+      const n = counts[r.type];
+      if (n) ['items', 'notes', 'messages'].forEach(k => { if (r[k] && r[k].length > n) r[k] = r[k].slice(0, n); });
+      if (lv === 1 && r.type !== 'decision') {
+        const g = (EASY_GLOSSARY[m.id] || [])[easy++];
+        if (g) r.glossary = [...(r.glossary || []), ...g.filter(([t]) => !(r.glossary || []).some(([u]) => u === t))];
+      }
+    });
+    const cards = (LEVEL_CARDS[lv] || {})[m.id];
+    if (cards) Object.entries(cards).forEach(([k, c]) => k === 'add' ? m.cards.push(c) : (m.cards[k] = c));
+    const rf = (LEVEL_REFLECT[lv] || {})[m.id];
+    if (rf) m.reflect = { ...m.reflect, ...rf, checklist: rf.checklist || (lv === 3 ? [...m.reflect.checklist, '근거나 실제 사례를 들어 설명했나요?'] : m.reflect.checklist) };
   });
-});
+  MISSIONS.splice(0, MISSIONS.length, ...fresh);
+  return lv;
+}
+applySchoolLevel(2);
