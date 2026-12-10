@@ -11,11 +11,13 @@
 const SHEET_RESULTS = '미션결과';
 const SHEET_CERTS = '이수현황';
 const SHEET_FEEDBACK = '의견';
+const SHEET_PEACE = '학폭예방결과'; // 다음 컷은 너야 (peace/)
 const FEEDBACK_EMAIL = 'jown14@gmail.com'; // 의견 알림 메일을 받을 주소
 const MISSION_IDS = ['news', 'footprint', 'phishing', 'ai'];
 
 const HEADERS = {
   [SHEET_RESULTS]: ['제출시각', '학교', '학년', '반', '번호', '이름', '학교급', '미션', '점수', '만점', '정답률', '소요시간(초)', '틀린문항', '생각정리', 'AI피드백', '학생키'],
+  [SHEET_PEACE]: ['제출시각', '학교', '학년', '반', '번호', '이름', '학교급', '화', '점수', '만점', '정답률', '소요시간(초)', '결말', '틀린문항', '다짐', '학생키'],
   [SHEET_FEEDBACK]: ['받은시각', '종류', '내용', '답장 이메일', '보던 화면', '학교급', '학교와 학년', '기기'],
   [SHEET_CERTS]: ['발급시각', '이수번호', '학교', '학년', '반', '번호', '이름', '학교급', '총점', '만점', '이메일발송횟수', '학생키'],
 };
@@ -78,6 +80,7 @@ function doPost(e) {
     if (d.action === 'ai') return json(askClaude(d));
     if (d.action === 'certificate') return json(issueCertificate(d));
     if (d.action === 'feedback') return json(saveFeedback(d));
+    if (d.action === 'peace') return json(logPeace(d));
     return json({ ok: false, error: '알 수 없는 요청입니다' });
   } catch (err) {
     return json({ ok: false, error: String(err.message || err) });
@@ -141,6 +144,23 @@ function logMission(d) {
     clean(d.wrong, 200), clean(d.reflection, 1000), clean(d.feedback, 2000), clean(d.key, 120),
   ];
   withLock(() => sheet(SHEET_RESULTS).appendRow(row));
+  return { ok: true };
+}
+
+// 다음 컷은 너야: 화별 결과. 탭이 없으면 만들어 씀
+function logPeace(d) {
+  if (!/^[1-4]화 /.test(String(d.episode || ''))) throw new Error('잘못된 화입니다');
+  const score = Number(d.score) || 0, total = Number(d.total) || 0;
+  const row = [
+    new Date(), clean(d.school, 40), clean(d.grade, 4), clean(d.cls, 4), clean(d.num, 4), clean(d.name, 20), clean(d.level, 4),
+    clean(d.episode, 30), score, total, total ? score / total : 0, Number(d.seconds) || 0, clean(d.ending, 2),
+    clean(d.wrong, 300), clean(d.pledge, 300), clean(d.key, 120),
+  ];
+  withLock(() => {
+    let sh = sheet(SHEET_PEACE);
+    if (!sh) { sh = SpreadsheetApp.getActiveSpreadsheet().insertSheet(SHEET_PEACE); sh.appendRow(HEADERS[SHEET_PEACE]); sh.setFrozenRows(1); }
+    sh.appendRow(row);
+  });
   return { ok: true };
 }
 
