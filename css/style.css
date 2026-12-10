@@ -1575,3 +1575,27 @@ button, a, .hs, .spot, .chip, .opt, .switch { touch-action: manipulation; -webki
 /* 분류 칸이 6개면 3칸씩 두 줄, 휴대폰은 2칸씩 */
 .bins:has(> .bin:nth-child(6)) { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 720px) { .bins:has(> .bin:nth-child(6)) { grid-template-columns: repeat(2, 1fr); } .bins:has(> .bin:nth-child(6)) .bin { min-height: 96px; } }
+
+/* ===================== v19: 의견 보내기 ===================== */
+.fb-open { font: inherit; font-weight: 700; color: inherit; background: var(--sun); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: 6px 14px; min-height: 40px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.fb-open:active { translate: 0 2px; box-shadow: 0 1px 0 var(--ink); }
+dialog.fb { width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); background: #fffdf6; color: var(--ink); }
+dialog.fb::backdrop { background: rgba(20, 16, 60, .55); }
+dialog.fb[open] { animation: fbin .35s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes fbin { from { opacity: 0; translate: 0 30px; scale: .96; } }
+.fb-form { padding: 22px 22px 18px; display: grid; gap: 12px; }
+.fb-form h2 { font-family: var(--font-display); font-weight: 400; font-size: 28px; margin: 0; }
+.fb-form .hint { margin: 0; }
+.fb-form .small { font-size: 13px; opacity: .75; }
+.fb-type { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.fb-type legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.fb-type label { cursor: pointer; }
+.fb-type input { position: absolute; opacity: 0; pointer-events: none; }
+.fb-type span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; font-weight: 700; }
+.fb-type input:checked + span { background: var(--ink); color: #fff; }
+.fb-type input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
+.fb-field { display: grid; gap: 6px; font-weight: 700; }
+.fb-field textarea, .fb-field input { font: inherit; font-weight: 500; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; background: #fff; color: var(--ink); width: 100%; }
+.fb-field textarea { resize: vertical; min-height: 110px; }
+.fb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
+#fb-msg:empty { display: none; }

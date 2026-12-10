@@ -102,3 +102,9 @@ Anthropic canvas-design 스킬 방식(디자인 철학 작성 후 캔버스 표�
 - `art/generate.py`: 도감 카드 4장과 A3 포스터를 그리는 스크립트 (`python3 art/generate.py <canvas-fonts 폴더>`)
 - `assets/cards/`: 도감 카드 (PNG 원본, 웹용 WebP)
 - `assets/poster-a3.pdf`, `assets/poster-a3.png`: 교실 홍보 포스터 (사이트 QR 코드 포함)
+
+## 의견 보내기
+
+- 사이트 맨 아래 "문의 사항"과 섬을 깬 화면에 "의견 보내기" 버튼이 있어요.
+- Apps Script를 연결하면: 구글 시트 "의견" 탭에 쌓이고, apps-script/Code.gs 의 FEEDBACK_EMAIL(jown14@gmail.com)로 알림 메일이 가요. 메일은 하루 50통까지, 저장은 하루 200건까지.
+- 연결 전에는: 학생 기기의 메일 앱이 열리고 받는 사람이 js/config.js 의 FEEDBACK_EMAIL 로 채워져요.

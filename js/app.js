@@ -68,6 +68,61 @@ async function flushPending() {
   save();
 }
 
+/* 의견 보내기: 시트 '의견' 탭에 쌓이고 만든 선생님 메일로도 전달 (연결 전에는 메일 앱) */
+const FB_TYPES = ['오류 신고', '좋았던 점', '개선 제안', '기타'];
+function feedbackWhere() {
+  if (run && run.m) return `${run.m.title} ${run.ri < run.m.rounds.length ? `라운드 ${run.ri + 1} (${run.m.rounds[run.ri].title})` : '마무리'}`;
+  const h = app.querySelector('h1, h2');
+  return h ? h.textContent.trim().slice(0, 60) : '첫 화면';
+}
+function openFeedback() {
+  const where = feedbackWhere();
+  let d = document.getElementById('fb');
+  if (!d) { d = document.createElement('dialog'); d.id = 'fb'; d.className = 'fb'; d.setAttribute('aria-labelledby', 'fb-title'); document.body.appendChild(d); }
+  d.innerHTML = `<form class="fb-form" novalidate>
+    <h2 id="fb-title">의견 보내기</h2>
+    <p class="hint">오류, 좋았던 점, 바라는 점을 알려 주세요. 만든 선생님께 바로 전달돼요.</p>
+    <fieldset class="fb-type"><legend>어떤 의견인가요?</legend>
+      ${FB_TYPES.map((t, i) => `<label><input type="radio" name="type" value="${t}"${i === 0 ? ' checked' : ''}><span>${t}</span></label>`).join('')}
+    </fieldset>
+    <label class="fb-field"><span>내용</span><textarea name="text" rows="5" maxlength="1000" placeholder="예: 문자 방어전에서 차단 버튼이 안 눌려요."></textarea></label>
+    <label class="fb-field"><span>답장 받을 이메일 (선택)</span><input name="contact" type="email" maxlength="100" placeholder="선생님이라면 남겨 주세요" autocomplete="email"></label>
+    <p class="hint small">학생은 이름, 전화번호 같은 개인정보를 쓰지 마세요. 지금 보던 화면(${esc(where)})은 함께 전달돼요.</p>
+    <input name="website" class="fb-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p id="fb-msg" class="hint" role="status"></p>
+    <div class="actions center"><button type="button" class="btn ghost" id="fb-close">닫기</button><button type="submit" class="btn primary" id="fb-send">보내기</button></div>
+  </form>`;
+  const f = d.querySelector('form'), msg = d.querySelector('#fb-msg'), send = d.querySelector('#fb-send');
+  d.querySelector('#fb-close').onclick = () => d.close();
+  d.onclick = e => { if (e.target === d) d.close(); };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const text = f.text.value.trim();
+    if (text.length < 5) { msg.textContent = '내용을 5자 이상 써 주세요.'; f.text.focus(); return; }
+    if (f.website.value) { d.close(); return; }
+    const s = state.student || {};
+    const data = { type: f.type.value, text, contact: f.contact.value.trim(), where, level: LEVELS[s.level] || '', who: s.school ? `${s.school} ${s.grade}학년` : '', device: navigator.userAgent.slice(0, 160) };
+    if (!online()) {
+      const body = `[${data.type}] ${data.where}\n\n${data.text}\n\n답장: ${data.contact || '-'}\n${data.who} ${data.level}`;
+      location.href = `mailto:${CONFIG.FEEDBACK_EMAIL}?subject=${encodeURIComponent('[디지털 섬 탐험대 의견] ' + data.type)}&body=${encodeURIComponent(body)}`;
+      msg.textContent = '메일 앱이 열리면 보내기를 눌러 주세요.';
+      return;
+    }
+    send.disabled = true; msg.textContent = '보내는 중...';
+    try {
+      await api('feedback', data);
+      msg.textContent = '보냈어요! 의견 고마워요.'; SFX.good();
+      setTimeout(() => d.open && d.close(), 1400);
+    } catch (err) {
+      msg.textContent = '보내지 못했어요. 잠시 뒤 다시 시도하거나 ' + CONFIG.FEEDBACK_EMAIL + ' 로 메일을 보내 주세요.';
+      send.disabled = false;
+    }
+  };
+  d.showModal();
+  f.text.focus();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-feedback]')) openFeedback(); });
+
 function header() {
   const s = state.student;
   document.getElementById('who').innerHTML = s
@@ -685,6 +740,7 @@ function renderClear(r) {
       <p class="hint">${remain ? `남은 지도 조각 ${remain}개` : '지도 조각 4개를 모두 모았어요! 보물을 찾으러 가요.'}</p>
       <div class="actions center">
         <button class="btn ghost" id="again">이 미션 다시 하기</button>
+        <button class="btn ghost" type="button" data-feedback>의견 보내기</button>
         <button class="btn primary big" id="toMap">${remain ? '지도로 돌아가기' : '보물 찾으러 가기'}</button>
       </div>
     </section>`, { back: toMap, progress: 'journey' });

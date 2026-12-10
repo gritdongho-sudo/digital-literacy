@@ -10,10 +10,13 @@
 
 const SHEET_RESULTS = '미션결과';
 const SHEET_CERTS = '이수현황';
+const SHEET_FEEDBACK = '의견';
+const FEEDBACK_EMAIL = 'jown14@gmail.com'; // 의견 알림 메일을 받을 주소
 const MISSION_IDS = ['news', 'footprint', 'phishing', 'ai'];
 
 const HEADERS = {
   [SHEET_RESULTS]: ['제출시각', '학교', '학년', '반', '번호', '이름', '학교급', '미션', '점수', '만점', '정답률', '소요시간(초)', '틀린문항', '생각정리', 'AI피드백', '학생키'],
+  [SHEET_FEEDBACK]: ['받은시각', '종류', '내용', '답장 이메일', '보던 화면', '학교급', '학교와 학년', '기기'],
   [SHEET_CERTS]: ['발급시각', '이수번호', '학교', '학년', '반', '번호', '이름', '학교급', '총점', '만점', '이메일발송횟수', '학생키'],
 };
 
@@ -74,10 +77,37 @@ function doPost(e) {
     if (d.action === 'log') return json(logMission(d));
     if (d.action === 'ai') return json(askClaude(d));
     if (d.action === 'certificate') return json(issueCertificate(d));
+    if (d.action === 'feedback') return json(saveFeedback(d));
     return json({ ok: false, error: '알 수 없는 요청입니다' });
   } catch (err) {
     return json({ ok: false, error: String(err.message || err) });
   }
+}
+
+// 의견 보내기: '의견' 시트에 저장하고 FEEDBACK_EMAIL 로 알림 메일 (하루 최대 50통)
+function saveFeedback(d) {
+  const text = clean(d.text, 1000);
+  if (text.trim().length < 5) return { ok: false, error: '내용을 5자 이상 써 주세요' };
+  const cache = CacheService.getScriptCache();
+  const key = 'fb-' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd');
+  const n = Number(cache.get(key) || 0);
+  if (n >= 200) return { ok: false, error: '오늘은 의견이 너무 많이 들어왔어요. 내일 다시 보내 주세요' };
+  cache.put(key, String(n + 1), 21600);
+  const row = [new Date(), clean(d.type, 20), text, clean(d.contact, 100), clean(d.where, 120), clean(d.level, 4), clean(d.who, 60), clean(d.device, 160)];
+  withLock(() => {
+    let sh = sheet(SHEET_FEEDBACK);
+    if (!sh) { sh = SpreadsheetApp.getActiveSpreadsheet().insertSheet(SHEET_FEEDBACK); sh.appendRow(HEADERS[SHEET_FEEDBACK]); sh.setFrozenRows(1); }
+    sh.appendRow(row);
+  });
+  if (n < 50 && FEEDBACK_EMAIL) {
+    const reply = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(d.contact || '')) ? { replyTo: String(d.contact) } : {};
+    MailApp.sendEmail(Object.assign({
+      to: FEEDBACK_EMAIL,
+      subject: '[디지털 섬 탐험대 의견] ' + row[1],
+      body: '종류: ' + row[1] + '\n보던 화면: ' + row[4] + '\n학교급: ' + row[5] + '  ' + row[6] + '\n답장 이메일: ' + (row[3] || '-') + '\n\n' + text + '\n\n(구글 시트 "의견" 탭에도 저장되었습니다)',
+    }, reply));
+  }
+  return { ok: true };
 }
 
 function json(obj) {

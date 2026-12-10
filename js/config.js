@@ -4,6 +4,8 @@ const CONFIG = {
   APPS_SCRIPT_URL: '',
 
   // 이수증에 표시될 발급 기관명
+  // 의견 보내기: Apps Script 연결 전에는 이 주소로 메일 앱을 열어요
+  FEEDBACK_EMAIL: 'jown14@gmail.com',
   ISSUER: '디지털 리터러시 체험 학습',
 
   // 이수증 제목
