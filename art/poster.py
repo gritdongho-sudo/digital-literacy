@@ -9,9 +9,9 @@ def card(id):
     im=Image.open(f'{ROOT}/assets/cards/{id}.webp').convert('RGB').resize((480,600)); buf=io.BytesIO(); im.save(buf,'JPEG',quality=88)
     return 'data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode()
 qr=qrcode.make(URL, image_factory=qrcode.image.svg.SvgPathImage, box_size=10, border=1).to_string(encoding='unicode'); qr=qr[qr.index('<svg'):]
-isl=[('news','가짜뉴스 탐정','공유하기 전에 확인하기','#2f55e0'),('footprint','디지털 발자국 찾기','내 정보 지키기','#0e8a5f'),
-     ('phishing','수상한 문자함','링크 앞에서 멈추기','#d6284a'),('ai','AI 조수와 과제','AI의 답 검증하기','#7b45e0')]
-cards=''.join(f'<figure class="c c{i}" style="--c:{c}"><img src="{card(id)}" alt=""><figcaption><b>{t}</b><span>{s}</span></figcaption></figure>' for i,(id,t,s,c) in enumerate(isl))
+isl=[('news','가짜뉴스 탐정','정보 판별력','출처, 날짜, 근거로 가짜뉴스를 가려내요','#2f55e0'),('footprint','디지털 발자국 찾기','개인정보 보호력','내 정보가 새는 길을 찾아 막아요','#0e8a5f'),
+     ('phishing','수상한 문자함','사이버 안전 대응력','스미싱과 사칭에 속지 않고 대처해요','#d6284a'),('ai','AI 조수와 과제','AI 활용 윤리','AI의 답을 검증하고 저작권을 지켜요','#7b45e0')]
+cards=''.join(f'<figure class="c c{i}" style="--c:{c}"><img src="{card(id)}" alt=""><figcaption><em>{k}</em><b>{t}</b><span>{s}</span></figcaption></figure>' for i,(id,t,k,s,c) in enumerate(isl))
 html=f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>
 @font-face {{ font-family:Jua; src:url(data:font/woff2;base64,{b64f(F+'/fontsource-jua-5.3.1/files/jua-korean-400-normal.woff2')}) format('woff2'); }}
 @font-face {{ font-family:Jua; src:url(data:font/woff2;base64,{b64f(F+'/fontsource-jua-5.3.1/files/jua-latin-400-normal.woff2')}) format('woff2'); unicode-range:U+0000-00FF; }}
@@ -22,7 +22,7 @@ html=f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>
 html,body {{ width:297mm; height:420mm; }}
 body {{ font-family:P, sans-serif; color:#1f1b4d; -webkit-print-color-adjust:exact; print-color-adjust:exact; word-break:keep-all; }}
 .page {{ position:relative; width:297mm; height:420mm; overflow:hidden; background:#cdeefc; background-image:radial-gradient(rgba(31,27,77,.08) 1.6px, transparent 1.7px); background-size:24px 24px; }}
-.top {{ position:relative; background:#1f1b4d; color:#fff; padding:18mm 18mm 26mm; text-align:center; }}
+.top {{ position:relative; background:#1f1b4d; color:#fff; padding:15mm 18mm 24mm; text-align:center; }}
 .top::before {{ content:""; position:absolute; inset:0; background:radial-gradient(circle at 88% 18%, rgba(255,210,63,.3), transparent 38%), radial-gradient(circle at 8% 95%, rgba(91,108,255,.5), transparent 45%); }}
 .top > * {{ position:relative; }}
 .tag {{ display:inline-block; background:#ffd23f; color:#1f1b4d; border:3px solid #fff; border-radius:999px; padding:2.2mm 8mm; font-weight:800; font-size:7.5mm; }}
@@ -31,15 +31,20 @@ h1 em {{ font-style:normal; color:#ffd23f; }}
 .lead {{ font-size:8.6mm; font-weight:800; line-height:1.35; }}
 .lead b {{ color:#ffd23f; }}
 .wave {{ position:absolute; left:0; bottom:-1px; width:100%; height:16mm; }}
-.map {{ position:relative; width:250mm; margin:6mm auto 0; display:grid; grid-template-columns:1fr 1fr; gap:9mm 14mm; }}
+.map {{ position:relative; width:250mm; margin:5mm auto 0; display:grid; grid-template-columns:1fr 1fr; gap:8mm 14mm; }}
 .c {{ position:relative; background:#fffdf6; border:1.2mm solid #1f1b4d; border-radius:6mm; box-shadow:0 2.4mm 0 #1f1b4d; overflow:hidden; display:grid; grid-template-columns:44% 1fr; align-items:center; }}
 .c0 {{ rotate:-2deg; }} .c1 {{ rotate:2deg; }} .c2 {{ rotate:1.5deg; }} .c3 {{ rotate:-1.5deg; }}
-.c img {{ width:100%; height:58mm; object-fit:cover; border-right:1.2mm solid #1f1b4d; }}
+.c img {{ width:100%; height:54mm; object-fit:cover; border-right:1.2mm solid #1f1b4d; }}
 .c figcaption {{ padding:0 5mm; }}
-.c b {{ display:block; font-family:Jua; font-weight:400; font-size:9.6mm; line-height:1.1; color:var(--c); }}
-.c span {{ display:block; margin-top:2.5mm; font-size:5.4mm; font-weight:800; }}
+.c b {{ display:block; font-family:Jua; font-weight:400; font-size:8.4mm; line-height:1.1; color:var(--c); }}
+.c em {{ display:inline-block; font-style:normal; background:var(--c); color:#fff; font-size:4.4mm; font-weight:800; padding:.8mm 3mm; border-radius:999px; margin-bottom:2mm; }}
+.c span {{ display:block; margin-top:2mm; font-size:4.6mm; font-weight:800; line-height:1.35; }}
+.goal {{ text-align:center; margin-top:4mm; }}
+.goal h2 {{ font-family:Jua; font-weight:400; font-size:11mm; line-height:1.15; }}
+.goal h2 b {{ font-weight:400; background:linear-gradient(transparent 55%, #ffd23f 55%); padding:0 1mm; }}
+.goal p {{ font-size:5mm; font-weight:800; margin-top:1.5mm; opacity:.85; }}
 .x {{ position:absolute; left:50%; top:50%; translate:-50% -50%; width:34mm; height:34mm; border-radius:50%; background:#ffd23f; border:1.4mm solid #1f1b4d; box-shadow:0 2mm 0 #1f1b4d; display:grid; place-items:center; font-family:Jua; font-size:21mm; color:#d6284a; z-index:2; line-height:1; padding-top:2mm; }}
-.steps {{ display:flex; justify-content:center; align-items:center; gap:2.5mm; margin:9mm auto 0; width:262mm; }}
+.steps {{ display:flex; justify-content:center; align-items:center; gap:2.5mm; margin:8mm auto 0; width:262mm; }}
 .steps div {{ flex:1; text-align:center; background:#fff; border:.9mm solid #1f1b4d; border-radius:4mm; padding:3mm 1mm; box-shadow:0 1.4mm 0 #1f1b4d; }}
 .steps div:last-child {{ background:#ffd23f; }}
 .steps b {{ display:block; font-family:Jua; font-weight:400; font-size:7mm; line-height:1.1; }}
@@ -62,6 +67,7 @@ h1 em {{ font-style:normal; color:#ffd23f; }}
   <p class="lead">섬 4곳을 탐험하고 <b>보물지도 조각</b>을 모아<br>숨겨진 <b>보물 상자</b>를 열어라!</p>
   <svg class="wave" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30 Q75 0 150 30 T300 30 T450 30 T600 30 T750 30 T900 30 T1050 30 T1200 30 V60 H0 Z" fill="#cdeefc"/></svg>
 </header>
+<div class="goal"><h2>게임하며 키우는 <b>디지털 리터러시 4가지 역량</b></h2><p>섬 하나를 깰 때마다 역량 하나가 자라요</p></div>
 <div class="map">{cards}<div class="x">X</div></div>
 <div class="steps">
   <div><b>섬 탐험</b><small>게임 4판</small></div><i>&gt;</i>
