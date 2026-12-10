@@ -12,5 +12,5 @@ const CONFIG = {
   CERT_TITLE: '디지털 리터러시 체험 이수증',
 
   // Claude AI 기능 사용 여부 (Apps Script에 API 키가 설정되어 있어야 함)
-  AI_ENABLED: true,
+  AI_ENABLED: false, // Apps Script 스크립트 속성에 ANTHROPIC_API_KEY 를 넣은 뒤 true 로
 };
